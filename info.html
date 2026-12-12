@@ -69,15 +69,23 @@ const REG=[
 ["Menores de edad","Si soy menor de 18 años, mi padre, madre o acudiente autoriza mi participación y acepta este reglamento."]];
 const KIT0="El kit completo del evento incluye el jersey oficial (según la talla elegida en la inscripción) y los demás artículos que se anunciarán aquí.\nEl kit se entrega asista o no el participante.";
 const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
-const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"]];
+const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"],["patro","Patrocinadores"]];
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
-let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{}},regDraft=null,fotos=[],jers=[],R={},gSub=false,kSub=false;
+let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{}},regDraft=null,fotos=[],jers=[],R={},gSub=false,pSub=false,pats=[],kSub=false;
 const typing=()=>["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
 const soft=()=>{if(!typing())render()};
 function comprimir(file,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
   im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=rej;im.src=u})}
 async function img(file){let d=await comprimir(file);if(d.length>700000)d=await comprimir(file,.45);return d}
+async function logo(file){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85))};im.onerror=rej;im.src=u})}
+function needP(){if(pSub)return;pSub=true;onSnapshot(query(collection(db,"patrocinadores"),orderBy("t","asc")),s=>{pats=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
+function vPat(){
+  const ps=pats.filter(p=>String(p.img).startsWith("data:image/"));
+  const card=p=>{const ok=/^https?:\/\//i.test(p.link||"");const im=`<img src="${esc(p.img)}" alt="${esc(p.nombre||"Patrocinador")}" style="width:100%;aspect-ratio:3/2;object-fit:contain;background:#fff;border-radius:8px">`;return `<div style="text-align:center">${ok?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${im}</a>`:im}<div style="font-size:13px;font-weight:600">${esc(p.nombre||"")}</div>${isAdmin?`<button class="btn s o" data-a="delp" data-id="${esc(p.id)}">Borrar</button>`:""}</div>`};
+  return `<div class="card"><h2>Patrocinadores</h2>${ps.length?`<div class="gal1" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ps.map(card).join("")}</div><p class="note">¡Gracias a quienes hacen posible la Gran Travesía MAVISO 2027!</p>`:'<p class="note">Pronto publicaremos a quienes apoyan el evento.</p>'}</div>
+  ${isAdmin?`<div class="card"><h2>Agregar patrocinador</h2><input id="pn" placeholder="Nombre del patrocinador"><input id="pl" placeholder="Enlace (opcional, https://…)"><input id="pf" type="file" accept="image/*"><button class="btn" data-a="upp">Subir logo</button><p id="pmsg" class="note"></p></div>`:""}`;
+}
 function needG(){if(gSub)return;gSub=true;onSnapshot(query(collection(db,"galeria"),orderBy("t","desc")),s=>{fotos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
 function needK(){if(kSub)return;kSub=true;onSnapshot(query(collection(db,"kitfotos"),orderBy("t","desc")),s=>{jers=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
 
@@ -98,9 +106,9 @@ const tot=r=>r?Math.max(0,r.h||0)+Math.max(0,r.l||0)+Math.max(0,r.r||0):0;
 
 function render(){
   $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("");
-  if(tab==="galeria")needG();if(tab==="kit")needK();
+  if(tab==="galeria")needG();if(tab==="patro")needP();if(tab==="kit")needK();
   $("#v").innerHTML=(isAdmin?'<p class="note">Modo administrador: puedes editar esta sección.</p>':"")+
-    (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="kit"?vKit():vRec());
+    (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="patro"?vPat():tab==="kit"?vKit():vRec());
 }
 function vRec(){
   const c=cfg.recorrido,u=c.url||"",ok=u.startsWith("https://"),emb=ok&&u.includes("/embed");
@@ -152,6 +160,9 @@ document.addEventListener("click",async e=>{
     else if(a==="rx")vote(b.dataset.id,b.dataset.k,b.dataset.ex==="1");
     else if(a==="delf"){if(confirm("¿Borrar esta foto?")){await deleteDoc(doc(db,"galeria",b.dataset.id));await deleteDoc(doc(db,"reacciones",b.dataset.id)).catch(()=>{})}}
     else if(a==="delj"){if(confirm("¿Borrar esta imagen?")){await deleteDoc(doc(db,"kitfotos",b.dataset.id));await deleteDoc(doc(db,"reacciones","k_"+b.dataset.id)).catch(()=>{})}}
+    else if(a==="delp"){if(confirm("¿Borrar este patrocinador?"))await deleteDoc(doc(db,"patrocinadores",b.dataset.id))}
+    else if(a==="upp"){const f=$("#pf").files[0],out=$("#pmsg"),n=$("#pn").value.trim();if(!f||!n){out.textContent="Escribe el nombre y elige el logo.";return}
+      out.textContent="Subiendo…";try{await addDoc(collection(db,"patrocinadores"),{img:await logo(f),nombre:n,link:$("#pl").value.trim(),t:Date.now()});out.textContent="Listo."}catch(e){out.textContent="Error: "+e.message}}
     else if(a==="upg"){
       const fs=[...$("#gf").files],out=$("#gmsg");if(!fs.length)return;
       for(let i=0;i<fs.length;i++){out.textContent="Subiendo "+(i+1)+" de "+fs.length+"…";await addDoc(collection(db,"galeria"),{img:await img(fs[i]),t:Date.now()+i})}
