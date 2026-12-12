@@ -1,1 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MAVISO 2027 – Inscripciones</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ee;--card:#fff;--tx:#1c2420;--mu:#66706a;--br:#ddd8cc;--ac:#0b6b45;--acx:#fff;--g:#1e9e55;--y:#e7a800;--r:#d93a3a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--ac);color:var(--acx);padding:20px 16px}
+header h1{margin:0;font-size:26px;letter-spacing:1px}header p{margin:4px 0 0;opacity:.95}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:10px 4px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+input,select{width:100%;padding:10px;border:1px solid var(--br);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media(max-width:520px){.g2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)!important}}
+.btn{padding:11px 16px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+.btn.s{padding:6px 10px;margin:0;font-size:13px}.btn.o{background:transparent;color:var(--tx);border:1px solid var(--br)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--mu)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.G{background:var(--g)}.Y{background:var(--y)}.R{background:var(--r)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--br)}
+.row:first-child{border-top:0}.sub{font-size:13px;color:var(--mu)}
+.ov{overflow-x:auto}table{border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{padding:6px 8px;border-bottom:1px solid var(--br);text-align:left}
+img.pf{max-width:100%;max-height:260px;border-radius:8px;margin-top:6px}
+.note{font-size:13px;color:var(--mu)}
+footer{text-align:center;padding:16px}footer button{background:none;border:0;color:var(--mu);font:inherit;font-size:12px;text-decoration:underline}
+</style>
+</head>
+<body>
+<header><h1>MAVISO 2027</h1>
+<p>Gran Travesía MTB · Ruta Inírida – Maviso · 7 de marzo de 2027</p>
+<p>Inscripción $300.000 COP · Fecha límite de pago: 2 de marzo de 2027</p>
+<p><a href="https://wa.me/573155510341" style="color:inherit">Información por WhatsApp: 315 551 0341</a></p>
+<p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p></header>
+<main><nav id="nav"></nav><div id="v"><p class="note">Cargando…</p></div></main>
+<footer><button id="adm"></button></footer>
 
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot,writeBatch,addDoc,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+const ADMIN="castillorlx93@gmail.com",PRECIO=300000,NEQUI="350 270 4300",TITULAR="Bryan Cadir Castillo";
+const COP=n=>"$"+Number(n||0).toLocaleString("es-CO");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+let rows=[],pagos=[],priv=[],isAdmin=false,tab="panel",filtro="todos",payFor=null,msg="",unsubs=[];
+
+const pagado=r=>Number(r.pagado||0);
+const sem=r=>pagado(r)>=PRECIO?"G":pagado(r)>0?"Y":"R";
+const semTxt=r=>sem(r)==="G"?"Pago completo":sem(r)==="Y"?"Abonó · debe "+COP(PRECIO-pagado(r)):"Solo inscrito · debe "+COP(PRECIO);
+function catDe(nac){const b=nac?new Date(nac+"T12:00:00"):null;if(!b||isNaN(b))return"Sin categoría";
+  const y=2027-b.getFullYear()-((b.getMonth()>2||(b.getMonth()===2&&b.getDate()>7))?1:0);
+  return y<=17?"Juvenil (hasta 17)":y<=29?"Libre (18-29)":y<=39?"Máster A (30-39)":y<=49?"Máster B (40-49)":y<=59?"Máster C (50-59)":"Máster D (60+)"}
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("maviso2027:"+s));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function comprimir(file,q=.72){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=rej;im.src=u})}
+const typing=()=>["INPUT","SELECT"].includes(document.activeElement?.tagName);
+const soft=()=>{if(!typing()&&tab!=="insc"&&tab!=="login")render()};
+
+function render(){
+  const t=[["panel","Panel"],["insc","Inscribirme"]];
+  if(isAdmin){t.push(["admin","Pagos ("+pagos.length+")"],["datos","Datos"])}
+  $("#nav").innerHTML=t.map(x=>`<button data-t="${x[0]}" class="${tab===x[0]?"on":""}">${x[1]}</button>`).join("");
+  $("#adm").textContent=isAdmin?"Cerrar sesión de administrador":"Administrador";
+  $("#adm").dataset.a=isAdmin?"logout":"gologin";
+  $("#v").innerHTML=tab==="insc"?vInsc():tab==="admin"?vAdmin():tab==="datos"?vDatos():tab==="login"?vLogin():vPanel();
+}
+function vPanel(){
+  const c={G:0,Y:0,R:0};rows.forEach(r=>c[sem(r)]++);
+  const rec=rows.reduce((a,r)=>a+pagado(r),0);
+  const list=rows.filter(r=>filtro==="todos"||sem(r)===filtro).sort((a,b)=>(a.apellidos||"").localeCompare(b.apellidos||""));
+  return `<div class="kpis"><div class="kpi"><b>${rows.length}</b><span>Inscritos</span></div>
+  <div class="kpi"><b><i class="dot G"></i>${c.G}</b><span>Pago completo</span></div>
+  <div class="kpi"><b><i class="dot Y"></i>${c.Y}</b><span>Abonaron</span></div>
+  <div class="kpi"><b><i class="dot R"></i>${c.R}</b><span>Sin pago</span></div></div>
+  ${isAdmin?`<div class="card"><b>Recaudado confirmado:</b> ${COP(rec)} de ${COP(rows.length*PRECIO)}</div>`:""}
+  <div class="card"><label>Filtrar</label><select id="fl">${[["todos","Todos"],["G","Verde · pagado"],["Y","Amarillo · abono"],["R","Rojo · sin pago"]].map(o=>`<option value="${o[0]}" ${filtro===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
+  ${payFor?vPago():""}
+  <div class="card"><h2>Participantes</h2>${list.length?list.map(r=>`<div class="row"><div><b>${esc(r.nombres)} ${esc(r.apellidos)}</b>
+  <div class="sub">${esc(r.ciudad)} · ${esc(r.categoria)}</div>
+  <div class="sub"><i class="dot ${sem(r)}"></i>${semTxt(r)}</div></div>
+  <button class="btn s o" data-a="pay" data-id="${esc(r.id)}">Pagar / abonar</button></div>`).join(""):'<p class="note">Aún no hay inscritos.</p>'}</div>`;
+}
+function vInsc(){
+  const o=a=>a.map(x=>`<option>${x}</option>`).join("");
+  return `<form class="card" id="f" onsubmit="return false"><h2>Formulario de inscripción</h2>${msg?`<p><b>${esc(msg)}</b></p>`:""}
+  <div class="g2">
+  <div><label>Nombres*</label><input name="nombres" required maxlength="60"></div><div><label>Apellidos*</label><input name="apellidos" required maxlength="60"></div>
+  <div><label>Tipo de documento*</label><select name="tdoc">${o(["CC","TI","CE","Pasaporte"])}</select></div><div><label>Número de documento*</label><input name="doc" inputmode="numeric" required maxlength="20"></div>
+  <div><label>Fecha de nacimiento* (define tu categoría)</label><input type="date" name="nac" required></div><div><label>Género*</label><select name="genero">${o(["Masculino","Femenino","Otro"])}</select></div>
+  <div><label>Correo*</label><input type="email" name="email" required maxlength="80"></div><div><label>Celular / WhatsApp*</label><input name="cel" inputmode="tel" required maxlength="20"></div>
+  <div><label>Ciudad de residencia*</label><input name="ciudad" required maxlength="60"></div><div><label>Club o equipo</label><input name="club" maxlength="60"></div>
+  <div><label>Talla de camiseta*</label><select name="talla">${o(["XS","S","M","L","XL","XXL"])}</select></div>
+  <div><label>EPS*</label><input name="eps" required maxlength="60"></div><div><label>Grupo sanguíneo (RH)*</label><select name="rh">${o(["O+","O-","A+","A-","B+","B-","AB+","AB-"])}</select></div>
+  <div><label>Teléfono de emergencia*</label><input name="temerg" inputmode="tel" required maxlength="20"></div>
+  </div>
+  <details class="note" style="margin-top:12px"><summary><b>Leer reglamento y descargo de responsabilidad</b></summary><ol style="padding-left:18px">
+  <li><b>Participación voluntaria.</b> Participo por decisión propia en la Gran Travesía MAVISO 2027, ruta Inírida – Maviso, el 7 de marzo de 2027. Es un recorrido recreativo, no una competencia.</li>
+  <li><b>Condición física.</b> Estoy en buenas condiciones de salud y entrenamiento para la ruta. Los datos médicos que di (EPS, grupo sanguíneo, teléfono de emergencia) son verdaderos.</li>
+  <li><b>Riesgos.</b> Sé que el recorrido es por caminos rurales y de selva, con calor, humedad, lluvia, terreno irregular, fauna y lugares alejados de centros médicos. Asumo esos riesgos.</li>
+  <li><b>Equipo.</b> Usaré casco durante todo el recorrido y llevaré bicicleta en buen estado, hidratación suficiente y repuestos básicos.</li>
+  <li><b>Instrucciones.</b> Seguiré la ruta marcada y las indicaciones de los organizadores. La organización puede retirarme del recorrido si mi seguridad está en riesgo.</li>
+  <li><b>Responsabilidad.</b> Libero a los organizadores, patrocinadores y colaboradores de responsabilidad por accidentes, lesiones, pérdidas o daños a mi persona o pertenencias, salvo lo que la ley no permita exonerar.</li>
+  <li><b>Viaje.</b> A Inírida se llega solo por vía aérea. El transporte, alojamiento y alimentación corren por mi cuenta.</li>
+  <li><b>Imagen y datos.</b> Autorizo el uso de fotos y videos del evento para promoción y el tratamiento de mis datos solo para la organización del evento, conforme a la Ley 1581 de 2012.</li>
+  <li><b>Pago.</b> La inscripción vale $300.000 COP y debe estar completa a más tardar el 2 de marzo de 2027. Quien no complete el pago puede perder su cupo y su jersey.</li>
+  <li><b>Sin devolución.</b> La inscripción no es reembolsable, porque el kit completo del evento se entrega asista o no la persona.</li>
+  <li><b>Menores de edad.</b> Si soy menor de 18 años, mi padre, madre o acudiente autoriza mi participación y acepta este reglamento.</li></ol></details>
+  <label><input type="checkbox" name="ok" required style="width:auto"> He leído y acepto el reglamento y descargo de responsabilidad, incluida la política de no devolución.*</label>
+  <button class="btn" data-a="save">Inscribirme</button></form>`;
+}
+function vPago(){
+  const r=rows.find(x=>x.id===payFor);if(!r)return"";
+  return `<form class="card" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>
+  <p class="note">Paga por Nequi al <b>${NEQUI}</b> a nombre de <b>${TITULAR}</b>. Puedes pagar completo o abonar. En la foto se debe ver el valor y el nombre de quien paga; el organizador lo verifica. Pendiente: ${COP(PRECIO-pagado(r))}. Fecha límite: 2 de marzo de 2027.</p>
+  <label>Nombre de quien hace el pago*</label><input id="pt" maxlength="80">
+  <label>Foto del comprobante*</label><input id="pf" type="file" accept="image/*">
+  <button class="btn" data-a="sendpay">Enviar comprobante</button> <button class="btn o" data-a="cancel">Pagar o abonar después</button><p id="pmsg" class="note"></p></form>`;
+}
+function vAdmin(){
+  return `<div class="card"><h2>Pagos por revisar</h2>${pagos.length?pagos.map(p=>{const r=rows.find(x=>x.id===p.inscId)||{};
+  const img=String(p.imagen||"").startsWith("data:image/")?`<img class="pf" src="${esc(p.imagen)}" alt="Comprobante">`:"";
+  return `<div class="row" style="align-items:flex-start"><div><b>${esc(r.nombres)} ${esc(r.apellidos)}</b>
+  <div class="sub">Pagó: ${esc(p.titular)} · ${esc(String(p.fecha||"").slice(0,10))} · Lleva ${COP(pagado(r))}</div>${img}</div>
+  <div><input id="m${esc(p.id)}" type="number" min="1000" step="1000" placeholder="Valor en la foto" style="width:140px;margin-bottom:8px"><br>
+  <button class="btn s" data-a="ok" data-id="${esc(p.id)}" data-r="${esc(p.inscId)}">Confirmar</button><br><br>
+  <button class="btn s o" data-a="no" data-id="${esc(p.id)}">Rechazar</button></div></div>`}).join(""):'<p class="note">No hay pagos pendientes.</p>'}</div>`;
+}
+function vDatos(){
+  const l=[...priv].sort((a,b)=>(a.apellidos||"").localeCompare(b.apellidos||""));
+  return `<div class="card"><h2>Datos de inscritos (${l.length})</h2><button class="btn s" data-a="csv">Descargar Excel (CSV)</button>
+  <div class="ov" style="margin-top:10px"><table><tr><th></th><th>Nombre</th><th>Documento</th><th>Celular</th><th>Talla</th><th>Categoría</th><th>EPS</th><th>RH</th><th>Emergencia</th></tr>
+  ${l.map(p=>{const r=rows.find(x=>x.id===p.id)||{};return `<tr><td><i class="dot ${sem(r)}"></i></td><td>${esc(p.nombres)} ${esc(p.apellidos)}</td><td>${esc(p.tdoc)} ${esc(p.doc)}</td><td>${esc(p.cel)}</td><td>${esc(p.talla)}</td><td>${esc(p.categoria)}</td><td>${esc(p.eps)}</td><td>${esc(p.rh)}</td><td>${esc(p.temerg)}</td></tr>`}).join("")}</table></div></div>`;
+}
+function vLogin(){
+  return `<form class="card" onsubmit="return false"><h2>Ingreso de administrador</h2><label>Correo</label><input id="le" type="email" autocomplete="username"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password">
+  <button class="btn" data-a="login">Entrar</button> <button class="btn o" data-t="panel">Volver</button><p id="lmsg" class="note"></p></form>`;
+}
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;msg="";render();return}
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  if(a==="pay"){tab="panel";payFor=id;render();window.scrollTo(0,0)}
+  else if(a==="cancel"){payFor=null;render()}
+  else if(a==="save")save();
+  else if(a==="sendpay")sendPay();
+  else if(a==="ok"||a==="no")review(id,b.dataset.r,a==="ok");
+  else if(a==="gologin"){tab="login";render()}
+  else if(a==="logout"){await signOut(auth)}
+  else if(a==="login"){
+    try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value);tab="admin"}
+    catch(err){$("#lmsg").textContent="Correo o contraseña incorrectos."}
+  }
+  else if(a==="csv")csv();
+});
+document.addEventListener("change",e=>{if(e.target.id==="fl"){filtro=e.target.value;render()}});
+
+async function save(){
+  const f=$("#f");if(!f.reportValidity())return;
+  const d=Object.fromEntries(new FormData(f));delete d.ok;
+  d.doc=String(d.doc).replace(/\s/g,"");
+  const id=await sha(d.doc),creado=new Date().toISOString(),categoria=catDe(d.nac);
+  const pub={nombres:d.nombres.trim(),apellidos:d.apellidos.trim(),ciudad:d.ciudad.trim(),categoria,pagado:0,creado};
+  try{
+    const b=writeBatch(db);b.set(doc(db,"publico",id),pub);b.set(doc(db,"privado",id),{...d,categoria,creado});await b.commit();
+    msg="";tab="panel";payFor=id;render();window.scrollTo(0,0);
+  }catch(err){msg=(err&&err.code==="permission-denied")?"Ese documento ya está inscrito (o los datos no son válidos).":"No se pudo guardar. Revisa tu conexión e intenta de nuevo.";render();window.scrollTo(0,0)}
+}
+async function sendPay(){
+  const t=$("#pt").value.trim(),file=$("#pf").files[0],out=$("#pmsg");
+  if(!t||!file){out.textContent="Completa el nombre y la foto del comprobante.";return}
+  out.textContent="Enviando…";
+  try{
+    let img=await comprimir(file);if(img.length>700000)img=await comprimir(file,.45);
+    await addDoc(collection(db,"pagos"),{inscId:payFor,titular:t,imagen:img,estado:"pendiente",monto:null,fecha:new Date().toISOString()});
+    payFor=null;msg="";render();alert("Comprobante enviado. El organizador lo revisará y tu semáforo se actualizará cuando lo confirme.");
+  }catch(err){out.textContent="No se pudo enviar el comprobante. Intenta con otra foto."}
+}
+async function review(pid,rid,ok){
+  try{
+    const b=writeBatch(db);
+    if(ok){const inp=document.getElementById("m"+pid),v=+(inp&&inp.value);if(!(v>0)){inp&&inp.focus();return}
+      b.update(doc(db,"pagos",pid),{estado:"confirmado",monto:v});b.update(doc(db,"publico",rid),{pagado:increment(v)})}
+    else b.update(doc(db,"pagos",pid),{estado:"rechazado"});
+    await b.commit();
+  }catch(err){alert("No se pudo guardar el cambio.")}
+}
+function csv(){
+  const cols=["nombres","apellidos","tdoc","doc","nac","genero","email","cel","ciudad","club","categoria","talla","eps","rh","temerg"];
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[[...cols,"pagado","estado"].map(q).join(",")];
+  priv.forEach(p=>{const r=rows.find(x=>x.id===p.id)||{};lines.push([...cols.map(c=>p[c]),pagado(r),semTxt(r)].map(q).join(","))});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));a.download="inscritos-maviso-2027.csv";a.click();
+}
+
+onSnapshot(collection(db,"publico"),s=>{rows=s.docs.map(d=>({...d.data(),id:d.id}));soft()},()=>{$("#v").innerHTML='<p class="note">No se pudo cargar el panel. Revisa tu conexión.</p>'});
+onAuthStateChanged(auth,u=>{
+  isAdmin=!!u&&u.email===ADMIN;
+  if(u&&!isAdmin)signOut(auth);
+  if(isAdmin&&!unsubs.length){
+    unsubs.push(onSnapshot(query(collection(db,"pagos"),where("estado","==","pendiente")),s=>{pagos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error));
+    unsubs.push(onSnapshot(collection(db,"privado"),s=>{priv=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error));
+  }
+  if(!isAdmin){unsubs.forEach(f=>f());unsubs=[];pagos=[];priv=[];if(tab==="admin"||tab==="datos")tab="panel"}
+  render();
+});
+render();
+</script>
+</body>
+</html>
