@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>MAVISO 2027 – Información</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ee;--card:#fff;--tx:#1c2420;--mu:#66706a;--br:#ddd8cc;--ac:#0b6b45;--acx:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--ac);color:var(--acx);padding:20px 16px}
+header h1{margin:0;font-size:26px;letter-spacing:1px}header p{margin:4px 0 0}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:10px 2px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+input,textarea{width:100%;padding:10px;border:1px solid var(--br);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{display:inline-block;padding:11px 16px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font:inherit;font-weight:700;cursor:pointer;margin-top:12px;text-decoration:none}
+.btn.s{padding:6px 10px;margin:6px 0 0;font-size:13px}.btn.o{background:transparent;color:var(--tx);border:1px solid var(--br)}
+.pre{white-space:pre-wrap}.note{font-size:13px;color:var(--mu)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--bg);border:1px solid var(--br);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:18px}.kpi span{font-size:12px;color:var(--mu)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--br)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer}
+#lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);align-items:center;justify-content:center;z-index:9}
+#lb.on{display:flex}#lb img{max-width:100%;max-height:100%}
+</style>
+</head>
+<body>
+<header><h1>MAVISO 2027</h1><p>Gran Travesía MTB · 7 de marzo de 2027</p>
+<p><a href="./" style="color:inherit">← Volver a inscripciones</a></p></header>
+<main><nav id="nav"></nav><div id="v"></div></main>
+<div id="lb"><img id="lbi" alt=""></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+const ADMIN="castillorlx93@gmail.com";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+
+const REG=[
+["Participación voluntaria","Participo por decisión propia en la Gran Travesía MAVISO 2027, ruta Inírida – Maviso, el 7 de marzo de 2027. Es un recorrido recreativo, no una competencia."],
+["Condición física","Estoy en buenas condiciones de salud y entrenamiento para la ruta. Los datos médicos que di (EPS, grupo sanguíneo, teléfono de emergencia) son verdaderos."],
+["Riesgos","Sé que el recorrido es por caminos rurales y de selva, con calor, humedad, lluvia, terreno irregular, fauna y lugares alejados de centros médicos. Asumo esos riesgos."],
+["Equipo","Usaré casco durante todo el recorrido y llevaré bicicleta en buen estado, hidratación suficiente y repuestos básicos."],
+["Instrucciones","Seguiré la ruta marcada y las indicaciones de los organizadores. La organización puede retirarme del recorrido si mi seguridad está en riesgo."],
+["Responsabilidad","Libero a los organizadores, patrocinadores y colaboradores de responsabilidad por accidentes, lesiones, pérdidas o daños a mi persona o pertenencias, salvo lo que la ley no permita exonerar."],
+["Viaje","A Inírida se llega solo por vía aérea. El transporte, alojamiento y alimentación corren por mi cuenta."],
+["Imagen y datos","Autorizo el uso de fotos y videos del evento para promoción y el tratamiento de mis datos solo para la organización del evento, conforme a la Ley 1581 de 2012."],
+["Pago","La inscripción vale $300.000 COP y debe estar completa a más tardar el 2 de marzo de 2027. Quien no complete el pago puede perder su cupo y su jersey."],
+["Sin devolución","La inscripción no es reembolsable, porque el kit completo del evento se entrega asista o no la persona."],
+["Menores de edad","Si soy menor de 18 años, mi padre, madre o acudiente autoriza mi participación y acepta este reglamento."]];
+const KIT0="El kit completo del evento incluye el jersey oficial (según la talla elegida en la inscripción) y los demás artículos que se anunciarán aquí.\nEl kit se entrega asista o no el participante.";
+const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
+const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"]];
+let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
+let isAdmin=false,cfg={recorrido:{},kit:{}},fotos=[],gSub=false;
+const typing=()=>["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
+const soft=()=>{if(!typing())render()};
+function comprimir(file,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=rej;im.src=u})}
+function needG(){if(gSub)return;gSub=true;
+  onSnapshot(query(collection(db,"galeria"),orderBy("t","desc")),s=>{fotos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
+
+function render(){
+  $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("");
+  if(tab==="galeria")needG();
+  $("#v").innerHTML=(isAdmin?'<p class="note">Modo administrador: puedes editar esta sección.</p>':"")+
+    (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="kit"?vKit():vRec());
+}
+function vRec(){
+  const c=cfg.recorrido,u=c.url||"",ok=u.startsWith("https://"),emb=ok&&u.includes("/embed");
+  const k=(a,b)=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`;
+  return `<div class="card"><h2>Recorrido Inírida – Maviso</h2>
+  <img src="ruta.jpg" alt="Mapa del recorrido" style="width:100%;border-radius:10px;cursor:pointer" data-a="zoomi" onerror="this.remove()">
+  <p class="note">Toca la imagen para verla en grande.</p>
+  <div class="kpis">${k("33,2 km","Distancia")}${k("174 m","Desnivel +")}${k("4 h 50 min","Tiempo estimado")}${k("Media","Dificultad")}</div>
+  <h2>Puntos de parada</h2>${PARADAS.map(p=>`<div class="row"><span>${p[0]}</span><b>Km ${p[1]}</b></div>`).join("")}
+  ${c.texto?`<p class="pre" style="margin-top:12px">${esc(c.texto)}</p>`:""}
+  ${emb?`<iframe src="${esc(u)}" loading="lazy" style="width:100%;height:380px;border:0;border-radius:10px;margin-top:12px" allowfullscreen></iframe>`:""}
+  ${ok?`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Abrir en Google Maps</a>`:""}</div>
+  ${isAdmin?`<div class="card"><h2>Editar recorrido</h2><label>Enlace de Google Maps (o el código de "Insertar un mapa")</label><input id="ru" value="${esc(u)}">
+  <label>Texto adicional (hora de salida, recomendaciones…)</label><textarea id="rt" rows="4">${esc(c.texto||"")}</textarea><button class="btn" data-a="saverec">Guardar</button></div>`:""}`;
+}
+function vGal(){
+  return `<div class="card"><h2>Galería de eventos pasados</h2>${fotos.length?`<div class="gal">${fotos.filter(f=>String(f.img).startsWith("data:image/")).map(f=>`<div><img src="${esc(f.img)}" alt="Foto" data-a="zoomi">${isAdmin?`<button class="btn s o" data-a="delf" data-id="${esc(f.id)}">Borrar</button>`:""}</div>`).join("")}</div>`:'<p class="note">Pronto publicaremos fotos de ediciones anteriores.</p>'}</div>
+  ${isAdmin?`<div class="card"><h2>Subir fotos</h2><input id="gf" type="file" accept="image/*" multiple><button class="btn" data-a="upg">Subir</button><p id="gmsg" class="note"></p></div>`:""}`;
+}
+function vReg(){
+  return `<div class="card"><h2>Reglamento y descargo de responsabilidad</h2><ol style="padding-left:18px">${REG.map(r=>`<li><b>${r[0]}.</b> ${esc(r[1])}</li>`).join("")}</ol></div>`;
+}
+function vKit(){
+  const t=cfg.kit.texto||KIT0;
+  return `<div class="card"><h2>Kit del evento</h2><p class="pre">${esc(t)}</p></div>
+  ${isAdmin?`<div class="card"><h2>Editar kit</h2><textarea id="kt" rows="7">${esc(t)}</textarea><button class="btn" data-a="savekit">Guardar</button></div>`:""}`;
+}
+
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#lb")){$("#lb").classList.remove("on");return}
+  const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;history.replaceState(null,"","#"+tab);render();return}
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
+  try{
+    if(a==="zoomi"){$("#lbi").src=b.src;$("#lb").classList.add("on")}
+    else if(a==="delf"){if(confirm("¿Borrar esta foto?"))await deleteDoc(doc(db,"galeria",b.dataset.id))}
+    else if(a==="upg"){
+      const fs=[...$("#gf").files],out=$("#gmsg");if(!fs.length)return;
+      for(let i=0;i<fs.length;i++){out.textContent="Subiendo "+(i+1)+" de "+fs.length+"…";
+        let img=await comprimir(fs[i]);if(img.length>700000)img=await comprimir(fs[i],.45);
+        await addDoc(collection(db,"galeria"),{img,t:Date.now()+i})}
+    }
+    else if(a==="saverec"){
+      let u=$("#ru").value.trim();const m=u.match(/src="([^"]+)"/);if(m)u=m[1];
+      if(u&&!u.startsWith("https://")){alert("El enlace debe empezar por https://");return}
+      await setDoc(doc(db,"config","recorrido"),{url:u,texto:$("#rt").value.trim()});alert("Guardado");
+    }
+    else if(a==="savekit"){await setDoc(doc(db,"config","kit"),{texto:$("#kt").value.trim()});alert("Guardado")}
+  }catch(err){alert("No se pudo completar la acción.")}
+});
+
+onSnapshot(doc(db,"config","recorrido"),s=>{cfg.recorrido=s.exists()?s.data():{};soft()},console.error);
+onSnapshot(doc(db,"config","kit"),s=>{cfg.kit=s.exists()?s.data():{};soft()},console.error);
+onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.email===ADMIN;render()});
+render();
+</script>
+</body>
+</html>
