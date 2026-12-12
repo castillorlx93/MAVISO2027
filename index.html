@@ -10,8 +10,11 @@
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:var(--ac);color:var(--acx);padding:20px 16px}
-header h1{margin:0;font-size:26px;letter-spacing:1px}header p{margin:4px 0 0;opacity:.95}
+.hero{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(260px,62vw,420px);object-fit:cover;object-position:center 64%;cursor:pointer}
+header{background:var(--ac);color:var(--acx);padding:16px}
+header p{margin:4px 0 0;opacity:.95}
+.links{max-width:900px;margin:8px auto 0;padding:0 12px;display:flex;gap:6px;flex-wrap:wrap}
+.links a{padding:8px 12px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font-size:14px;font-weight:600;text-decoration:none}
 main{max-width:900px;margin:0 auto;padding:12px}
 nav{display:flex;gap:6px;margin-bottom:12px}
 nav button{flex:1;padding:10px 4px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
@@ -35,16 +38,26 @@ input,select{width:100%;padding:10px;border:1px solid var(--br);border-radius:8p
 img.pf{max-width:100%;max-height:260px;border-radius:8px;margin-top:6px}
 .note{font-size:13px;color:var(--mu)}
 footer{text-align:center;padding:16px}footer button{background:none;border:0;color:var(--mu);font:inherit;font-size:12px;text-decoration:underline}
+#lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);align-items:center;justify-content:center;z-index:9}
+#lb.on{display:flex}#lb img{max-width:100%;max-height:100%}
 </style>
 </head>
 <body>
-<header><h1>MAVISO 2027</h1>
-<p>Gran Travesía MTB · Ruta Inírida – Maviso · 7 de marzo de 2027</p>
+<img class="hero" src="afiche.jpg" alt="Afiche MAVISO 2027" onclick="document.getElementById('lbi').src=this.src;document.getElementById('lb').classList.add('on')">
+<header>
+<p><b>Gran Travesía MTB · Ruta Inírida – Maviso · 7 de marzo de 2027</b></p>
 <p>Inscripción $300.000 COP · Fecha límite de pago: 2 de marzo de 2027</p>
 <p><a href="https://wa.me/573155510341" style="color:inherit">Información por WhatsApp: 315 551 0341</a></p>
 <p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p></header>
+<div class="links">
+<a href="info.html#recorrido">🗺️ Recorrido</a>
+<a href="info.html#galeria">📷 Galería</a>
+<a href="info.html#reglamento">📄 Reglamento</a>
+<a href="info.html#kit">🎽 Kit</a>
+</div>
 <main><nav id="nav"></nav><div id="v"><p class="note">Cargando…</p></div></main>
 <footer><button id="adm"></button></footer>
+<div id="lb" onclick="this.classList.remove('on')"><img id="lbi" alt=""></div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
