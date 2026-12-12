@@ -71,7 +71,7 @@ const KIT0="El kit completo del evento incluye el jersey oficial (según la tall
 const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
 const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"]];
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
-let isAdmin=false,cfg={recorrido:{},kit:{}},fotos=[],jers=[],R={},gSub=false,kSub=false;
+let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{}},regDraft=null,fotos=[],jers=[],R={},gSub=false,kSub=false;
 const typing=()=>["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
 const soft=()=>{if(!typing())render()};
 function comprimir(file,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
@@ -123,9 +123,16 @@ function vGal(){
   ${isAdmin?`<div class="card"><h2>Resumen de interacción (solo administrador)</h2><p>Fotos: <b>${fs.length}</b> · Reacciones totales: <b>${all}</b></p>${top.map(f=>{const r=R[f.id]||{};return `<div class="row"><img src="${esc(f.img)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><span>❤️ ${r.h||0} · 👍 ${r.l||0} · 😂 ${r.r||0}</span><b>${tot(r)}</b></div>`}).join("")}<p class="note">Las 3 fotos con más reacciones.</p></div>
   <div class="card"><h2>Subir fotos</h2><input id="gf" type="file" accept="image/*" multiple><button class="btn" data-a="upg">Subir</button><p id="gmsg" class="note"></p></div>`:""}`;
 }
+function regItems(){const it=cfg.reglamento&&cfg.reglamento.items;return it&&it.length?it.map(x=>[x.t,x.d]):REG.map(r=>[r[0],r[1]])}
 function vReg(){
-  return `<div class="card"><h2>Reglamento y descargo de responsabilidad</h2><ol style="padding-left:18px">${REG.map(r=>`<li><b>${r[0]}.</b> ${esc(r[1])}</li>`).join("")}</ol></div>`;
+  const f=cfg.reglamento&&cfg.reglamento.fecha;
+  return `<div class="card"><h2>Reglamento y descargo de responsabilidad</h2><ol style="padding-left:18px">${regItems().map(r=>`<li><b>${esc(r[0])}.</b> ${esc(r[1])}</li>`).join("")}</ol>${f?`<p class="muted" style="font-size:12px">Última actualización: ${new Date(f).toLocaleDateString("es-CO")}</p>`:""}</div>${isAdmin?vRegEd():""}`;
 }
+function vRegEd(){
+  if(!regDraft)regDraft=regItems().map(r=>({t:r[0],d:r[1]}));
+  return `<div class="card"><h2>Editar reglamento</h2><p class="muted" style="font-size:12px">Los cambios los ve todo el mundo al guardar. Quienes ya se inscribieron aceptaron la versión anterior.</p>${regDraft.map((x,i)=>`<div style="border:1px solid #ddd;border-radius:8px;padding:8px;margin:8px 0"><b>${i+1}.</b> <input class="rt" data-i="${i}" value="${esc(x.t)}" placeholder="Título" style="width:90%"><textarea class="rd" data-i="${i}" rows="3" placeholder="Texto" style="width:100%;margin-top:4px">${esc(x.d)}</textarea><button class="btn" data-a="rup" data-i="${i}">↑</button> <button class="btn" data-a="rdn" data-i="${i}">↓</button> <button class="btn" data-a="rdel" data-i="${i}">🗑 Eliminar</button></div>`).join("")}<button class="btn" data-a="radd">+ Agregar punto</button> <button class="btn" data-a="rsave">Guardar reglamento</button> <button class="btn" data-a="rreset">Volver al original</button></div>`;
+}
+function syncDraft(){if(!regDraft)return;document.querySelectorAll(".rt").forEach(e=>regDraft[+e.dataset.i].t=e.value);document.querySelectorAll(".rd").forEach(e=>regDraft[+e.dataset.i].d=e.value)}
 function vKit(){
   const t=cfg.kit.texto||KIT0,js=jers.filter(j=>String(j.img).startsWith("data:image/"));
   return `<div class="card"><h2>Kit del evento</h2><p class="pre">${esc(t)}</p></div>
@@ -159,11 +166,17 @@ document.addEventListener("click",async e=>{
       if(u&&!u.startsWith("https://")){alert("El enlace debe empezar por https://");return}
       await setDoc(doc(db,"config","recorrido"),{url:u,texto:$("#rt").value.trim()});alert("Guardado");
     }
+    else if(a==="radd"){syncDraft();if(regDraft.length<40)regDraft.push({t:"",d:""});render()}
+    else if(a==="rdel"){syncDraft();regDraft.splice(+b.dataset.i,1);render()}
+    else if(a==="rup"||a==="rdn"){syncDraft();const i=+b.dataset.i,j=a==="rup"?i-1:i+1;if(j>=0&&j<regDraft.length){[regDraft[i],regDraft[j]]=[regDraft[j],regDraft[i]]}render()}
+    else if(a==="rsave"){syncDraft();const items=regDraft.map(x=>({t:x.t.trim(),d:x.d.trim()})).filter(x=>x.t||x.d);if(!items.length){alert("Agrega al menos un punto");return}await setDoc(doc(db,"config","reglamento"),{items,fecha:new Date().toISOString()});regDraft=null;alert("Reglamento guardado")}
+    else if(a==="rreset"){if(confirm("¿Volver al reglamento original?")){await deleteDoc(doc(db,"config","reglamento"));regDraft=null}}
     else if(a==="savekit"){await setDoc(doc(db,"config","kit"),{texto:$("#kt").value.trim()});alert("Guardado")}
   }catch(err){alert("No se pudo completar la acción.")}
 });
 
 onSnapshot(doc(db,"config","recorrido"),s=>{cfg.recorrido=s.exists()?s.data():{};soft()},console.error);
+onSnapshot(doc(db,"config","reglamento"),s=>{cfg.reglamento=s.exists()?s.data():{};regDraft=null;soft()},console.error);
 onSnapshot(doc(db,"config","kit"),s=>{cfg.kit=s.exists()?s.data():{};soft()},console.error);
 onSnapshot(collection(db,"reacciones"),s=>{R={};s.docs.forEach(d=>R[d.id]=d.data());soft()},console.error);
 onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.email===ADMIN;render()});
