@@ -9,6 +9,15 @@
 --bg:#f6f4ee;--card:#fff;--tx:#1c2420;--mu:#66706a;--br:#ddd8cc;--ac:#0b6b45;--acx:#fff;--g:#1e9e55;--y:#e7a800;--r:#d93a3a}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
 *{box-sizing:border-box}
+header{position:relative}
+#spon{display:none;overflow:hidden;margin-top:10px;border-radius:10px;background:rgba(255,255,255,.12);padding:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+#spon .tr{display:flex;gap:10px;width:max-content;animation:sp var(--d,30s) linear infinite}
+#spon:hover .tr,#spon:active .tr{animation-play-state:paused}
+#spon .tr a,#spon .tr span{display:block;background:#fff;border-radius:8px;padding:3px;flex:none}
+#spon img{display:block;height:44px;width:auto;max-width:110px;object-fit:contain}
+@keyframes sp{to{transform:translateX(-50%)}}
+@media(min-width:900px){#spon{position:absolute;right:max(16px,calc(50% - 450px));top:50%;transform:translateY(-50%);width:340px;margin:0}}
+@media(prefers-reduced-motion:reduce){#spon .tr{animation:none}#spon{overflow-x:auto}}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .hero{display:block;width:100%;max-width:900px;margin:0 auto;height:clamp(260px,62vw,420px);object-fit:cover;object-position:center 64%;cursor:pointer}
 header{background:var(--ac);color:var(--acx);padding:16px}header p{margin:4px 0 0;opacity:.95}
@@ -46,8 +55,8 @@ footer{text-align:center;padding:16px}footer button{background:none;border:0;col
 <p><b>Gran Travesía MTB · Ruta Inírida – Maviso · 7 de marzo de 2027</b></p>
 <p>Inscripción $300.000 COP · Abono inicial mínimo $100.000 · Fecha límite de pago: 2 de marzo de 2027</p>
 <p><a href="https://wa.me/573155510341" style="color:inherit">Información por WhatsApp: 315 551 0341</a></p>
-<p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p></header>
-<div class="links"><a href="info.html#recorrido">🗺️ Recorrido</a><a href="info.html#galeria">📷 Galería</a><a href="info.html#reglamento">📄 Reglamento</a><a href="info.html#kit">🎽 Kit</a></div>
+<p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p><div id="spon" aria-label="Patrocinadores"><div class="tr"></div></div></header>
+<div class="links"><a href="info.html#recorrido">🗺️ Recorrido</a><a href="info.html#galeria">📷 Galería</a><a href="info.html#reglamento">📄 Reglamento</a><a href="info.html#kit">🎽 Kit</a><a href="info.html#patro">🤝 Patrocinadores</a></div>
 <main><nav id="nav"></nav><div id="v"><p class="note">Cargando…</p></div></main>
 <footer><button id="adm"></button></footer>
 <div id="lb"><img id="lbi" alt=""></div>
@@ -277,6 +286,9 @@ function csv(){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));a.download="inscritos-maviso-2027.csv";a.click();
 }
 
+onSnapshot(collection(db,"patrocinadores"),s=>{const ps=s.docs.map(d=>d.data()).filter(p=>String(p.img).startsWith("data:image/")).sort((a,b)=>(a.t||0)-(b.t||0));const box=$("#spon");if(!ps.length){box.style.display="none";return}
+  const one=ps.map(p=>{const im=`<img src="${esc(p.img)}" alt="${esc(p.nombre||"Patrocinador")}">`;return /^https?:\/\//i.test(p.link||"")?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${im}</a>`:`<span>${im}</span>`}).join("");
+  const rep=ps.length<5?3:1;const h=one.repeat(rep);box.querySelector(".tr").innerHTML=h+h;box.querySelector(".tr").style.setProperty("--d",Math.max(14,ps.length*rep*4)+"s");box.style.display="block"},()=>{});
 onSnapshot(collection(db,"publico"),s=>{rows=s.docs.map(d=>({...d.data(),id:d.id}));soft()},()=>{$("#v").innerHTML='<p class="note">No se pudo cargar el panel. Revisa tu conexión.</p>'});
 onAuthStateChanged(auth,u=>{
   isAdmin=!!u&&u.email===ADMIN;
