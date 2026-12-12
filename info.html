@@ -27,9 +27,13 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--br);border-radius:
 @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
 .kpi{background:var(--bg);border:1px solid var(--br);border-radius:12px;padding:10px;text-align:center}
 .kpi b{display:block;font-size:18px}.kpi span{font-size:12px;color:var(--mu)}
-.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--br)}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--br)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer}
+.gal1{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.rx{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.rx button{border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:20px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
+.rx button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 #lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);align-items:center;justify-content:center;z-index:9}
 #lb.on{display:flex}#lb img{max-width:100%;max-height:100%}
 </style>
@@ -42,7 +46,7 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--br);border-radius:
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,query,orderBy} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,query,orderBy,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
@@ -67,18 +71,34 @@ const KIT0="El kit completo del evento incluye el jersey oficial (según la tall
 const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
 const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"]];
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
-let isAdmin=false,cfg={recorrido:{},kit:{}},fotos=[],gSub=false;
+let isAdmin=false,cfg={recorrido:{},kit:{}},fotos=[],jers=[],R={},gSub=false,kSub=false;
 const typing=()=>["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
 const soft=()=>{if(!typing())render()};
 function comprimir(file,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
   im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=rej;im.src=u})}
-function needG(){if(gSub)return;gSub=true;
-  onSnapshot(query(collection(db,"galeria"),orderBy("t","desc")),s=>{fotos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
+async function img(file){let d=await comprimir(file);if(d.length>700000)d=await comprimir(file,.45);return d}
+function needG(){if(gSub)return;gSub=true;onSnapshot(query(collection(db,"galeria"),orderBy("t","desc")),s=>{fotos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
+function needK(){if(kSub)return;kSub=true;onSnapshot(query(collection(db,"kitfotos"),orderBy("t","desc")),s=>{jers=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
+
+/* reacciones: una por dispositivo (se guarda en el navegador) */
+const mine=id=>{try{return JSON.parse(localStorage.getItem("mv_"+id)||"{}")}catch(e){return{}}};
+const setMine=(id,o)=>{try{localStorage.setItem("mv_"+id,JSON.stringify(o))}catch(e){}};
+function rx(id,ty){const m=mine(id),r=R[id]||{};
+  return `<div class="rx">${ty.map(x=>`<button class="${m[x[0]]?"on":""}" data-a="rx" data-id="${esc(id)}" data-k="${x[0]}" data-ex="${ty.length===2?1:0}">${x[1]} ${Math.max(0,r[x[0]]||0)}</button>`).join("")}</div>`}
+async function vote(id,k,ex){
+  const m=mine(id),d={};
+  if(m[k]){d[k]=increment(-1);delete m[k]}
+  else{d[k]=increment(1);m[k]=1;if(ex){const o=k==="u"?"d":"u";if(m[o]){d[o]=increment(-1);delete m[o]}}}
+  setMine(id,m);
+  try{await setDoc(doc(db,"reacciones",id),d,{merge:true})}catch(e){}
+  render();
+}
+const tot=r=>r?Math.max(0,r.h||0)+Math.max(0,r.l||0)+Math.max(0,r.r||0):0;
 
 function render(){
   $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("");
-  if(tab==="galeria")needG();
+  if(tab==="galeria")needG();if(tab==="kit")needK();
   $("#v").innerHTML=(isAdmin?'<p class="note">Modo administrador: puedes editar esta sección.</p>':"")+
     (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="kit"?vKit():vRec());
 }
@@ -97,16 +117,23 @@ function vRec(){
   <label>Texto adicional (hora de salida, recomendaciones…)</label><textarea id="rt" rows="4">${esc(c.texto||"")}</textarea><button class="btn" data-a="saverec">Guardar</button></div>`:""}`;
 }
 function vGal(){
-  return `<div class="card"><h2>Galería de eventos pasados</h2>${fotos.length?`<div class="gal">${fotos.filter(f=>String(f.img).startsWith("data:image/")).map(f=>`<div><img src="${esc(f.img)}" alt="Foto" data-a="zoomi">${isAdmin?`<button class="btn s o" data-a="delf" data-id="${esc(f.id)}">Borrar</button>`:""}</div>`).join("")}</div>`:'<p class="note">Pronto publicaremos fotos de ediciones anteriores.</p>'}</div>
-  ${isAdmin?`<div class="card"><h2>Subir fotos</h2><input id="gf" type="file" accept="image/*" multiple><button class="btn" data-a="upg">Subir</button><p id="gmsg" class="note"></p></div>`:""}`;
+  const fs=fotos.filter(f=>String(f.img).startsWith("data:image/"));
+  const all=fs.reduce((a,f)=>a+tot(R[f.id]),0),top=[...fs].sort((a,b)=>tot(R[b.id])-tot(R[a.id])).slice(0,3);
+  return `<div class="card"><h2>Galería de eventos pasados</h2>${fs.length?`<div class="gal">${fs.map(f=>`<div><img src="${esc(f.img)}" alt="Foto" data-a="zoomi">${rx(f.id,[["h","❤️"],["l","👍"],["r","😂"]])}${isAdmin?`<button class="btn s o" data-a="delf" data-id="${esc(f.id)}">Borrar</button>`:""}</div>`).join("")}</div><p class="note">Reacciona con ❤️, 👍 o 😂. Toca de nuevo para quitar tu reacción.</p>`:'<p class="note">Pronto publicaremos fotos de ediciones anteriores.</p>'}</div>
+  ${isAdmin?`<div class="card"><h2>Resumen de interacción (solo administrador)</h2><p>Fotos: <b>${fs.length}</b> · Reacciones totales: <b>${all}</b></p>${top.map(f=>{const r=R[f.id]||{};return `<div class="row"><img src="${esc(f.img)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><span>❤️ ${r.h||0} · 👍 ${r.l||0} · 😂 ${r.r||0}</span><b>${tot(r)}</b></div>`}).join("")}<p class="note">Las 3 fotos con más reacciones.</p></div>
+  <div class="card"><h2>Subir fotos</h2><input id="gf" type="file" accept="image/*" multiple><button class="btn" data-a="upg">Subir</button><p id="gmsg" class="note"></p></div>`:""}`;
 }
 function vReg(){
   return `<div class="card"><h2>Reglamento y descargo de responsabilidad</h2><ol style="padding-left:18px">${REG.map(r=>`<li><b>${r[0]}.</b> ${esc(r[1])}</li>`).join("")}</ol></div>`;
 }
 function vKit(){
-  const t=cfg.kit.texto||KIT0;
+  const t=cfg.kit.texto||KIT0,js=jers.filter(j=>String(j.img).startsWith("data:image/"));
   return `<div class="card"><h2>Kit del evento</h2><p class="pre">${esc(t)}</p></div>
-  ${isAdmin?`<div class="card"><h2>Editar kit</h2><textarea id="kt" rows="7">${esc(t)}</textarea><button class="btn" data-a="savekit">Guardar</button></div>`:""}`;
+  <div class="card"><h2>Jersey</h2>${js.length?`<div class="gal1">${js.map(j=>`<div><img src="${esc(j.img)}" alt="Jersey" data-a="zoomi" style="width:100%;border-radius:10px;cursor:pointer"><b>${esc(j.titulo||"Jersey")}</b>${rx("k_"+j.id,[["u","👍"],["d","👎"]])}${isAdmin?`<button class="btn s o" data-a="delj" data-id="${esc(j.id)}">Borrar</button>`:""}</div>`).join("")}</div><p class="note">¿Te gusta? Vota con 👍 o 👎 en cada propuesta.</p>`:'<p class="note">Pronto publicaremos el jersey del evento.</p>'}</div>
+  ${isAdmin?`<div class="card"><h2>Resumen de votos del jersey (solo administrador)</h2>${js.length?js.map(j=>{const r=R["k_"+j.id]||{},u=Math.max(0,r.u||0),d=Math.max(0,r.d||0),n=u+d;return `<div class="row"><b>${esc(j.titulo||"Jersey")}</b><span>👍 ${u} · 👎 ${d} · ${n?Math.round(u*100/n):0}% a favor (${n} votos)</span></div>`}).join(""):'<p class="note">Aún no hay propuestas.</p>'}</div>
+  <div class="card"><h2>Editar kit</h2><textarea id="kt" rows="6">${esc(t)}</textarea><button class="btn" data-a="savekit">Guardar texto</button>
+  <hr style="border:0;border-top:1px solid var(--br);margin:16px 0 4px"><label>Subir foto del jersey o afiche del kit</label><input id="kf" type="file" accept="image/*">
+  <label>Título (ej. Propuesta 1, Jersey oficial)</label><input id="ktt" maxlength="60"><button class="btn" data-a="upk">Subir</button><p id="kmsg" class="note"></p></div>`:""}`;
 }
 
 document.addEventListener("click",async e=>{
@@ -115,12 +142,17 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
   try{
     if(a==="zoomi"){$("#lbi").src=b.src;$("#lb").classList.add("on")}
-    else if(a==="delf"){if(confirm("¿Borrar esta foto?"))await deleteDoc(doc(db,"galeria",b.dataset.id))}
+    else if(a==="rx")vote(b.dataset.id,b.dataset.k,b.dataset.ex==="1");
+    else if(a==="delf"){if(confirm("¿Borrar esta foto?")){await deleteDoc(doc(db,"galeria",b.dataset.id));await deleteDoc(doc(db,"reacciones",b.dataset.id)).catch(()=>{})}}
+    else if(a==="delj"){if(confirm("¿Borrar esta imagen?")){await deleteDoc(doc(db,"kitfotos",b.dataset.id));await deleteDoc(doc(db,"reacciones","k_"+b.dataset.id)).catch(()=>{})}}
     else if(a==="upg"){
       const fs=[...$("#gf").files],out=$("#gmsg");if(!fs.length)return;
-      for(let i=0;i<fs.length;i++){out.textContent="Subiendo "+(i+1)+" de "+fs.length+"…";
-        let img=await comprimir(fs[i]);if(img.length>700000)img=await comprimir(fs[i],.45);
-        await addDoc(collection(db,"galeria"),{img,t:Date.now()+i})}
+      for(let i=0;i<fs.length;i++){out.textContent="Subiendo "+(i+1)+" de "+fs.length+"…";await addDoc(collection(db,"galeria"),{img:await img(fs[i]),t:Date.now()+i})}
+      out.textContent="Listo.";
+    }
+    else if(a==="upk"){
+      const f=$("#kf").files[0],out=$("#kmsg");if(!f){out.textContent="Elige una imagen.";return}
+      out.textContent="Subiendo…";await addDoc(collection(db,"kitfotos"),{img:await img(f),titulo:$("#ktt").value.trim(),t:Date.now()});out.textContent="Listo.";
     }
     else if(a==="saverec"){
       let u=$("#ru").value.trim();const m=u.match(/src="([^"]+)"/);if(m)u=m[1];
@@ -133,6 +165,7 @@ document.addEventListener("click",async e=>{
 
 onSnapshot(doc(db,"config","recorrido"),s=>{cfg.recorrido=s.exists()?s.data():{};soft()},console.error);
 onSnapshot(doc(db,"config","kit"),s=>{cfg.kit=s.exists()?s.data():{};soft()},console.error);
+onSnapshot(collection(db,"reacciones"),s=>{R={};s.docs.forEach(d=>R[d.id]=d.data());soft()},console.error);
 onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.email===ADMIN;render()});
 render();
 </script>
