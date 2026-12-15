@@ -98,6 +98,7 @@ const semTxt=r=>sem(r)==="G"?"Pago completo":sem(r)==="Y"?"Abonó · debe "+COP(
 const isoToDmy=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:String(v||"")};
 function dmyToIso(v){const m=String(v||"").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;const d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;if(y<1920||dt>new Date())return null;return m[3]+"-"+m[2]+"-"+m[1]}
 document.addEventListener("input",e=>{if(e.target.id==="r_nac"||e.target.id==="e_nac"){const d=e.target.value.replace(/\D/g,"").slice(0,8);let o=d.slice(0,2);if(d.length>2)o+="/"+d.slice(2,4);if(d.length>4)o+="/"+d.slice(4);e.target.value=o}});
+function irA(id){const e=document.getElementById(id);if(e)e.scrollIntoView({block:"start"});else window.scrollTo(0,0)}
 function catDe(nac){const b=nac?new Date(nac+"T12:00:00"):null;if(!b||isNaN(b))return"Sin categoría";
   const y=2027-b.getFullYear()-((b.getMonth()>2||(b.getMonth()===2&&b.getDate()>7))?1:0);
   return y<=17?"Juvenil (hasta 17)":y<=29?"Libre (18-29)":y<=39?"Máster A (30-39)":y<=49?"Máster B (40-49)":y<=59?"Máster C (50-59)":"Máster D (60+)"}
@@ -176,7 +177,7 @@ function vInsc(){
 function vPago(){
   const dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{nombres:dr.pub.nombres,apellidos:dr.pub.apellidos,pagado:0}:rows.find(x=>x.id===payFor);if(!r)return"";
   const intro=dr?`<p class="box warn" style="font-weight:600">Paso 2 de 2 · Tu inscripción <b>solo queda registrada</b> cuando envíes el abono inicial de <b>${COP(MIN)} o más</b> y la página lea el valor en el comprobante. Sin pago no hay inscripción.</p>`:"";
-  return `<form class="card" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>${intro}
+  return `<form class="card" id="pagoform" style="scroll-margin-top:8px" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>${intro}
   <p class="note">Paga por Nequi al <b>${NEQUI}</b> a nombre de <b>${TITULAR}</b>. Puedes pagar completo o abonar, pero el <b>abono inicial mínimo es de ${COP(MIN)}</b>. En la foto se debe ver el valor y el nombre de quien paga; el organizador lo verifica. Pendiente: ${COP(PRECIO-pagado(r))}. Fecha límite: 2 de febrero de 2027.</p>
   <label>Nombre de quien hace el pago*</label><input id="pt" maxlength="80">
   <label>Foto del comprobante*</label><input id="pf" type="file" accept="image/*">
@@ -232,7 +233,7 @@ document.addEventListener("click",async e=>{
   if(e.target.classList.contains("zi")){$("#lbi").src=e.target.src;$("#lb").classList.add("on");return}
   const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;msg="";res=null;edId=null;render();return}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
-  if(a==="pay"){tab="panel";payFor=id;render();window.scrollTo(0,0)}
+  if(a==="pay"){tab="panel";payFor=id;render();irA("pagoform")}
   else if(a==="cancel"){if(draftIns&&draftIns.id===payFor){draftIns=null;tab="insc"}payFor=null;render()}
   else if(a==="save")save();
   else if(a==="togextra"){const e=$("#extra"),bt=$("#tgx");e.hidden=!e.hidden;bt.textContent=e.hidden?"Sí":"Cerrar"}
@@ -271,12 +272,12 @@ async function save(){
   const e2=$("#imsg");
   try{
     if((await getDoc(doc(db,"publico",id))).exists()){const m="Ese número de documento ya está inscrito. Si necesitas corregir tus datos, escribe al WhatsApp 315 551 0341.";if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}return}
-    draftIns={id,d,pub,creado,categoria};msg="";tab="panel";payFor=id;render();window.scrollTo(0,0);
+    draftIns={id,d,pub,creado,categoria};msg="";tab="panel";payFor=id;render();irA("pagoform");
   }catch(err){const m="No se pudo continuar. Revisa tu conexión e intenta de nuevo.";if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}}
 }
 const waOrg=t=>"https://wa.me/573155510341?text="+encodeURIComponent(t);
 const pubDe=(q,tot)=>({nombres:String(q.nombres||"").trim(),apellidos:String(q.apellidos||"").trim(),ciudad:String(q.ciudad||"").trim(),categoria:q.categoria||catDe(q.nac),pagado:tot,creado:q.creado||new Date().toISOString()});
-function resBox(){if(!res)return"";return `<div class="card" style="border-color:${res.t==="ok"?"var(--g)":res.t==="warn"?"var(--r)":"var(--y)"};border-width:2px"><p style="margin:0 0 8px;font-weight:600">${res.m}</p>${res.wa?`<a class="btn s" href="${esc(res.wa)}" target="_blank" rel="noopener">💬 Avisar por WhatsApp al organizador</a> `:""}<button class="btn s o" data-a="closeres">Cerrar</button></div>`}
+function resBox(){if(!res)return"";return `<div class="card" id="resbox" style="scroll-margin-top:8px;border-color:${res.t==="ok"?"var(--g)":res.t==="warn"?"var(--r)":"var(--y)"};border-width:2px"><p style="margin:0 0 8px;font-weight:600">${res.m}</p>${res.wa?`<a class="btn s" href="${esc(res.wa)}" target="_blank" rel="noopener">💬 Avisar por WhatsApp al organizador</a> `:""}<button class="btn s o" data-a="closeres">Cerrar</button></div>`}
 async function sendPay(){
   const t=$("#pt").value.trim(),file=$("#pf").files[0],out=$("#pmsg"),dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{pagado:0}:rows.find(x=>x.id===payFor);
   if(!t||!file){out.textContent="Completa el nombre y la foto del comprobante.";return}
@@ -296,7 +297,7 @@ async function sendPay(){
       res=ok?{t:"ok",m:"¡Listo! Quedaste inscrito: el valor leído ("+COP(leido)+") cumple el abono mínimo. El organizador confirmará tu pago y tu semáforo se actualizará.",wa:w}
         :(leido!==null&&leido<MIN)?{t:"warn",m:"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago. Tu comprobante de "+COP(leido)+" quedó guardado para el organizador. Aún NO apareces en la lista: para entrar debes completar "+COP(MIN)+" (te faltan "+COP(MIN-leido)+"). Envía el resto desde «Inscribirme → Completar mi pago» con tu documento.",wa:w}
         :{t:"info",m:"Recibimos tu comprobante, pero no pudimos validarlo automáticamente"+(dup?" (ya figura en el sistema)":" (no se pudo leer el valor)")+". Tu inscripción quedará registrada cuando el organizador lo verifique.",wa:w};
-      draftIns=null;payFor=null;msg="";tab="panel";render();window.scrollTo(0,0);
+      draftIns=null;payFor=null;msg="";tab="panel";render();irA("resbox");
       return;
     }
     await setDoc(pref,pago);
@@ -306,7 +307,7 @@ async function sendPay(){
       :leido===null?{t:"info",m:"Recibimos tu comprobante. No pudimos leer el valor automáticamente, así que el organizador lo revisará."}
       :(exige&&leido<MIN)?{t:"warn",m:"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago."}
       :{t:"ok",m:"Recibimos tu comprobante"+(exige?" y el valor cumple el abono mínimo de "+COP(MIN):"")+". El organizador lo verificará y tu semáforo se actualizará cuando lo confirme."};
-    render();window.scrollTo(0,0);
+    render();irA("resbox");
   }catch(err){out.textContent="No se pudo enviar el comprobante. Intenta con otra foto."}
 }
 async function sendExtra(){
@@ -321,7 +322,7 @@ async function sendExtra(){
     if(ref){try{await setDoc(doc(db,"refs",ref),{pid:pref.id,insc:id,t:Date.now()})}catch(e){dup=!!e&&e.code==="permission-denied"}}
     await setDoc(pref,{inscId:id,titular:t,imagen:img,estado:"pendiente",monto:null,leido,ref:ref||null,fecha:new Date().toISOString()});
     res={t:dup?"warn":"info",m:(dup?"Este comprobante ya figura en el sistema. El organizador lo revisará. ":"Recibimos tu comprobante"+(leido!==null?" de "+COP(leido):"")+". ")+"El organizador sumará tus pagos y, cuando lleguen a "+COP(MIN)+" o más, apareces en la lista de inscritos. Si aún no llenaste el formulario de inscripción, tu comprobante no tendrá efecto: primero inscríbete.",wa:waOrg("Hola, envié un comprobante adicional de pago (documento "+dn+") para la Gran Travesía MAVISO 2027.")};
-    tab="panel";render();window.scrollTo(0,0);
+    tab="panel";render();irA("resbox");
   }catch(err){out.textContent="No se pudo enviar. Revisa tu conexión e intenta con otra foto."}
 }
 async function review(pid,rid,ok){
