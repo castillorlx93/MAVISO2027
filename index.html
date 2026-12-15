@@ -8,7 +8,7 @@
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#f6f4ee;--card:#fff;--tx:#1c2420;--mu:#66706a;--br:#ddd8cc;--ac:#0b6b45;--acx:#fff;--g:#1e9e55;--y:#e7a800;--r:#d93a3a}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 #adbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;justify-content:center;align-items:center;background:#fff;border-top:2px solid var(--ac);padding:4px 36px;min-height:56px;box-shadow:0 -2px 10px rgba(0,0,0,.15)}
 #adbar img{max-height:72px;max-width:100%;object-fit:contain;display:block}
 #adx{position:absolute;right:6px;top:4px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:24px;height:24px;font-size:16px;line-height:1;cursor:pointer}
@@ -95,6 +95,9 @@ let rows=[],pagos=[],priv=[],hist=[],refs={},isAdmin=false,tab="panel",filtro="t
 const pagado=r=>Number(r.pagado||0);
 const sem=r=>pagado(r)>=PRECIO?"G":pagado(r)>0?"Y":"R";
 const semTxt=r=>sem(r)==="G"?"Pago completo":sem(r)==="Y"?"Abonó · debe "+COP(PRECIO-pagado(r)):"Solo inscrito · debe "+COP(PRECIO);
+const isoToDmy=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:String(v||"")};
+function dmyToIso(v){const m=String(v||"").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return null;const d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;if(y<1920||dt>new Date())return null;return m[3]+"-"+m[2]+"-"+m[1]}
+document.addEventListener("input",e=>{if(e.target.id==="r_nac"||e.target.id==="e_nac"){const d=e.target.value.replace(/\D/g,"").slice(0,8);let o=d.slice(0,2);if(d.length>2)o+="/"+d.slice(2,4);if(d.length>4)o+="/"+d.slice(4);e.target.value=o}});
 function catDe(nac){const b=nac?new Date(nac+"T12:00:00"):null;if(!b||isNaN(b))return"Sin categoría";
   const y=2027-b.getFullYear()-((b.getMonth()>2||(b.getMonth()===2&&b.getDate()>7))?1:0);
   return y<=17?"Juvenil (hasta 17)":y<=29?"Libre (18-29)":y<=39?"Máster A (30-39)":y<=49?"Máster B (40-49)":y<=59?"Máster C (50-59)":"Máster D (60+)"}
@@ -114,8 +117,9 @@ async function leer(src){try{await cargarOCR();
   const r=await Promise.race([window.Tesseract.recognize(src,"eng"),new Promise((_,no)=>setTimeout(no,45000))]);return {valor:parseValor(r.data.text),ref:parseRef(r.data.text)}}catch(e){return {valor:null,ref:null}}}
 
 /* Campos del formulario (inscripción y edición del administrador) */
-const F=[["nombres","Nombres"],["apellidos","Apellidos"],["tdoc","Tipo de documento",["CC","TI","CE","Pasaporte"]],["doc","Número de documento"],["nac","Fecha de nacimiento (define tu categoría)","date"],["genero","Género",["Masculino","Femenino","Otro"]],["email","Correo","email"],["cel","Celular / WhatsApp","tel"],["ciudad","Ciudad de residencia"],["club","Club o equipo (opcional)"],["talla","Talla de camiseta",["XS","S","M","L","XL","XXL","XXXL"]],["eps","EPS"],["rh","Grupo sanguíneo (RH)",["O+","O-","A+","A-","B+","B-","AB+","AB-"]],["temerg","Teléfono de emergencia","tel"]];
+const F=[["nombres","Nombres"],["apellidos","Apellidos"],["tdoc","Tipo de documento",["CC","TI","CE","Pasaporte"]],["doc","Número de documento"],["nac","Fecha de nacimiento dd/mm/aaaa (define tu categoría)"],["genero","Género",["Masculino","Femenino","Otro"]],["email","Correo","email"],["cel","Celular / WhatsApp","tel"],["ciudad","Ciudad de residencia"],["club","Club o equipo (opcional)"],["talla","Talla de camiseta",["XS","S","M","L","XL","XXL","XXXL"]],["eps","EPS"],["rh","Grupo sanguíneo (RH)",["O+","O-","A+","A-","B+","B-","AB+","AB-"]],["temerg","Teléfono de emergencia","tel"]];
 function fld(f,v,pre,ro){const k=f[0],x=f[2],req=k!=="club",lab=`<label>${f[1]}${req?"*":""}</label>`;
+  if(k==="nac")return `<div>${lab}<input id="${pre+k}" name="nac" type="text" inputmode="numeric" placeholder="dd/mm/aaaa (ej. 25/03/1990)" maxlength="10" pattern="\d{2}/\d{2}/\d{4}" title="Escribe la fecha con el formato dd/mm/aaaa, por ejemplo 25/03/1990" value="${esc(isoToDmy(v))}" required ${ro?"disabled":""}></div>`;
   if(Array.isArray(x))return `<div>${lab}<select id="${pre+k}" name="${k}">${x.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select></div>`;
   return `<div>${lab}<input id="${pre+k}" name="${k}" type="${x||"text"}" value="${esc(v||"")}" maxlength="80" ${k==="club"?'placeholder="Ej.: Libre, Turista o el nombre de tu club"':""} ${req?"required":""} ${ro?"disabled":""}></div>`}
 
@@ -146,7 +150,9 @@ function listHTML(){
 function vPanel(){
   const c={G:0,Y:0,R:0};rows.forEach(r=>c[sem(r)]++);
   const rec=rows.reduce((a,r)=>a+pagado(r),0);
-  return `${resBox()}<div class="kpis"><div class="kpi"><b>${rows.length}</b><span>Inscritos</span></div>
+  const pf=payFor?vPago():"";
+  if(payFor&&draftIns&&draftIns.id===payFor)return pf;
+  return `${pf}${resBox()}<div class="kpis"><div class="kpi"><b>${rows.length}</b><span>Inscritos</span></div>
   <div class="kpi"><b><i class="dot G"></i>${c.G}</b><span>Pago completo</span></div>
   <div class="kpi"><b><i class="dot Y"></i>${c.Y}</b><span>Abonaron</span></div>
   <div class="kpi"><b><i class="dot R"></i>${c.R}</b><span>Sin pago</span></div></div>
@@ -154,17 +160,18 @@ function vPanel(){
   ${edId?vEdit():""}${histId?vHist():""}
   <div class="card"><div class="g2"><div><label>Filtrar</label><select id="fl">${[["todos","Todos"],["G","Verde · pagado"],["Y","Amarillo · abono"],["R","Rojo · sin pago"]].map(o=>`<option value="${o[0]}" ${filtro===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
   <div><label>Buscar</label><input id="q" placeholder="Nombre, apellido o ciudad" value="${esc(q)}"></div></div></div>
-  ${payFor?vPago():""}
   <div class="card" id="lst">${listHTML()}</div>`;
 }
 function vInsc(){
-  return `<form class="card" onsubmit="return false" style="border-color:var(--y)"><h2>¿Ya enviaste un abono menor a ${COP(MIN)}?</h2><p class="note">Completa tu pago aquí con el <b>mismo documento</b> con el que te inscribiste. Cuando tus pagos sumen ${COP(MIN)} o más, apareces en la lista de inscritos.</p>
-  <label>Número de documento*</label><input id="cd" maxlength="30"><label>Nombre de quien hace el pago*</label><input id="ct" maxlength="80"><label>Foto del comprobante*</label><input id="cf" type="file" accept="image/*"><button class="btn" data-a="extra">Enviar comprobante</button><p id="cmsg" class="note"></p></form>
+  return `
   <form class="card" id="f" onsubmit="return false"><h2>Formulario de inscripción</h2><p id="imsg" style="font-weight:700;color:var(--r)"></p>
   <div class="g2">${F.map(f=>fld(f,"","r_")).join("")}</div>
   <p class="note"><a href="info.html#reglamento" target="_blank">Leer el reglamento y descargo de responsabilidad</a> (incluye la política de no devolución).</p>
   <label><input type="checkbox" name="ok" required style="width:auto"> He leído y acepto el reglamento y descargo de responsabilidad.*</label>
-  <button class="btn" data-a="save">Inscribirme</button></form>`;
+  <button class="btn" data-a="save">Inscribirme</button></form>
+  <div class="card" style="border-color:var(--y)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>¿Ya enviaste un abono menor a ${COP(MIN)}?</b><button class="btn s" type="button" id="tgx" data-a="togextra" style="margin:0">Sí</button></div>
+  <div id="extra" hidden><p class="note">Completa tu pago aquí con el <b>mismo documento</b> con el que te inscribiste. Cuando tus pagos sumen ${COP(MIN)} o más, apareces en la lista de inscritos.</p>
+  <label>Número de documento*</label><input id="cd" maxlength="30"><label>Nombre de quien hace el pago*</label><input id="ct" maxlength="80"><label>Foto del comprobante*</label><input id="cf" type="file" accept="image/*"><button class="btn" data-a="extra">Enviar comprobante</button><p id="cmsg" class="note"></p></div></div>`;
 }
 function vPago(){
   const dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{nombres:dr.pub.nombres,apellidos:dr.pub.apellidos,pagado:0}:rows.find(x=>x.id===payFor);if(!r)return"";
@@ -228,6 +235,7 @@ document.addEventListener("click",async e=>{
   if(a==="pay"){tab="panel";payFor=id;render();window.scrollTo(0,0)}
   else if(a==="cancel"){if(draftIns&&draftIns.id===payFor){draftIns=null;tab="insc"}payFor=null;render()}
   else if(a==="save")save();
+  else if(a==="togextra"){const e=$("#extra"),bt=$("#tgx");e.hidden=!e.hidden;bt.textContent=e.hidden?"Sí":"Cerrar"}
   else if(a==="extra")sendExtra();
   else if(a==="delsol"){if(confirm("¿Eliminar esta solicitud? Se borra su ficha; sus comprobantes quedan guardados.")){try{await deleteDoc(doc(db,"privado",id))}catch(err){alert("No se pudo eliminar.")}}}
   else if(a==="closeres"){res=null;render()}
@@ -255,6 +263,9 @@ async function save(){
   const f=$("#f");if(!f.reportValidity())return;
   const d=Object.fromEntries(new FormData(f));delete d.ok;
   d.doc=String(d.doc).toUpperCase().replace(/[^0-9A-Z]/g,"");
+  const iso=dmyToIso(d.nac);
+  if(!iso){const e3=$("#imsg");if(e3){e3.textContent="Escribe tu fecha de nacimiento con el formato dd/mm/aaaa, por ejemplo 25/03/1990 (debe ser una fecha real).";e3.scrollIntoView({block:"center"})}return}
+  d.nac=iso;
   const id=await sha(d.doc),creado=new Date().toISOString(),categoria=catDe(d.nac);
   const pub={nombres:d.nombres.trim(),apellidos:d.apellidos.trim(),ciudad:d.ciudad.trim(),categoria,pagado:0,creado};
   const e2=$("#imsg");
@@ -338,7 +349,8 @@ async function fix(pid,rid,old){
 async function saveEdit(){
   const v={};
   for(const f of F){if(f[0]==="doc")continue;v[f[0]]=$("#e_"+f[0]).value.trim();if(f[0]!=="club"&&!v[f[0]]){alert("Falta: "+f[1]);return}}
-  v.categoria=catDe(v.nac);
+  const iso=dmyToIso(v.nac);if(!iso){alert("La fecha de nacimiento debe tener el formato dd/mm/aaaa (ej. 25/03/1990) y ser una fecha real.");return}
+  v.nac=iso;v.categoria=catDe(v.nac);
   try{const b=writeBatch(db);b.update(doc(db,"privado",edId),v);b.update(doc(db,"publico",edId),{nombres:v.nombres,apellidos:v.apellidos,ciudad:v.ciudad,categoria:v.categoria});await b.commit();edId=null;render();alert("Datos guardados.")}
   catch(err){alert("No se pudo guardar.")}
 }
@@ -354,7 +366,7 @@ function csv(){
   const cols=["nombres","apellidos","tdoc","doc","nac","genero","email","cel","ciudad","club","categoria","talla","eps","rh","temerg"];
   const qq=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
   const lines=[[...cols,"pagado","estado"].map(qq).join(",")];
-  priv.filter(p=>rows.some(r=>r.id===p.id)).forEach(p=>{const r=rows.find(x=>x.id===p.id)||{};lines.push([...cols.map(c=>p[c]),pagado(r),semTxt(r)].map(qq).join(","))});
+  priv.filter(p=>rows.some(r=>r.id===p.id)).forEach(p=>{const r=rows.find(x=>x.id===p.id)||{};lines.push([...cols.map(c=>c==="nac"?isoToDmy(p[c]):p[c]),pagado(r),semTxt(r)].map(qq).join(","))});
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));a.download="inscritos-maviso-2027.csv";a.click();
 }
 
