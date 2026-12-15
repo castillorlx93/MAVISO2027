@@ -77,11 +77,11 @@ const REG=[
 ["Responsabilidad","Libero a los organizadores, patrocinadores y colaboradores de responsabilidad por accidentes, lesiones, pérdidas o daños a mi persona o pertenencias, salvo lo que la ley no permita exonerar."],
 ["Viaje","A Inírida se llega solo por vía aérea. El transporte, alojamiento y alimentación corren por mi cuenta."],
 ["Imagen y datos","Autorizo el uso de fotos y videos del evento para promoción y el tratamiento de mis datos solo para la organización del evento, conforme a la Ley 1581 de 2012."],
-["Pago","La inscripción vale $300.000 COP y debe estar completa a más tardar el 2 de marzo de 2027. Quien no complete el pago puede perder su cupo y su jersey."],
+["Pago","La inscripción vale $300.000 COP y debe estar completa a más tardar el 2 de febrero de 2027. Quien no complete el pago puede perder su cupo y su jersey."],
 ["Sin devolución","La inscripción no es reembolsable, porque el kit completo del evento se entrega asista o no la persona."],
 ["Menores de edad","Si soy menor de 18 años, mi padre, madre o acudiente autoriza mi participación y acepta este reglamento."]];
 const KIT0="El kit completo del evento incluye el jersey oficial (según la talla elegida en la inscripción) y los demás artículos que se anunciarán aquí.\nEl kit se entrega asista o no el participante.";
-const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
+const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","18,7"],["P2 · Campamento","26,4"],["P3 · Sendero","31,1"],["P4 · Guacamayas","36,3"],["Meta · Playas de Maviso","42"]];
 const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit-Jersey"],["tienda","Tienda"],["patro","Patrocinadores"]];
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
 let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{},alquiler:{}},regDraft=null,prods=[],cart={},tal={},ped=[],tSub=false,oSub=false,wantBike=false,ord={n:"",c:"",d:"",o:""},ordHtml="",ads=[],adI=0,adT=null,adHide=false,fotos=[],jers=[],R={},gSub=false,pSub=false,pats=[],kSub=false;
@@ -162,8 +162,8 @@ function vRec(){
   const k=(a,b)=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`;
   return `<div class="card"><h2>Recorrido Inírida – Maviso</h2>
   <img src="ruta.jpg" alt="Mapa del recorrido" style="width:100%;border-radius:10px;cursor:pointer" data-a="zoomi" onerror="this.remove()">
-  <p class="note">Toca la imagen para verla en grande.</p>
-  <div class="kpis">${k("33,2 km","Distancia")}${k("174 m","Desnivel +")}${k("4 h 50 min","Tiempo estimado")}${k("Media","Dificultad")}</div>
+  <p class="note">Toca la imagen para verla en grande. <b>Ojo:</b> el mapa muestra el trazado anterior; la llegada cambió y el recorrido final es de <b>42 km</b>.</p>
+  <div class="kpis">${k("42 km","Distancia")}${k("Por confirmar","Desnivel +")}${k("≈ 6 h 10 min","Tiempo estimado")}${k("Media","Dificultad")}</div>
   <h2>Puntos de parada</h2>${PARADAS.map(p=>`<div class="row"><span>${p[0]}</span><b>Km ${p[1]}</b></div>`).join("")}
   ${c.texto?`<p class="pre" style="margin-top:12px">${esc(c.texto)}</p>`:""}
   ${emb?`<iframe src="${esc(u)}" loading="lazy" style="width:100%;height:380px;border:0;border-radius:10px;margin-top:12px" allowfullscreen></iframe>`:""}

@@ -58,7 +58,7 @@ footer{text-align:center;padding:16px}footer button{background:none;border:0;col
 <img class="hero zi" src="afiche.jpg" alt="Afiche MAVISO 2027">
 <header>
 <p><b>Gran Travesía MTB · Ruta Inírida – Maviso · 7 de marzo de 2027</b></p>
-<p>Inscripción $300.000 COP · Abono inicial mínimo $100.000 · Fecha límite de pago: 2 de marzo de 2027</p>
+<p>Inscripción $300.000 COP · Abono inicial mínimo $100.000 · Fecha límite de pago: 2 de febrero de 2027</p>
 <p><a href="https://wa.me/573155510341" style="color:inherit">Información por WhatsApp: 315 551 0341</a></p>
 <p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p><div id="spon" aria-label="Patrocinadores"><div class="tr"></div></div></header>
 <div class="links"><a href="info.html#recorrido">🗺️ Recorrido</a><a href="info.html#galeria">📷 Galería</a><a href="info.html#reglamento">📄 Reglamento</a><a href="info.html#kit">🎽 Kit-Jersey</a><a href="info.html#tienda">🛍️ Tienda</a><a href="info.html#patro">🤝 Patrocinadores</a></div>
@@ -69,7 +69,7 @@ footer{text-align:center;padding:16px}footer button{background:none;border:0;col
 <div id="adbar"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,writeBatch,setDoc,getDoc,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,writeBatch,setDoc,getDoc,deleteDoc,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
@@ -90,7 +90,7 @@ function adsStart(list){ads=list;clearInterval(adT);adI=0;paintAd();if(list.leng
 document.addEventListener("click",e=>{if(e.target.id==="adx"){adHide=true;paintAd()}});
 onSnapshot(collection(db,"anuncios"),s=>{adsStart(s.docs.map(d=>({...d.data(),id:d.id})).filter(a=>String(a.img).startsWith("data:image/")).sort((x,y)=>(x.t||0)-(y.t||0)));},()=>{});
 
-let rows=[],pagos=[],priv=[],hist=[],refs={},isAdmin=false,tab="panel",filtro="todos",q="",payFor=null,draftIns=null,edId=null,histId=null,msg="",unsubs=[],unH=()=>{};
+let rows=[],pagos=[],priv=[],hist=[],refs={},isAdmin=false,tab="panel",filtro="todos",q="",payFor=null,draftIns=null,res=null,edId=null,histId=null,msg="",unsubs=[],unH=()=>{};
 
 const pagado=r=>Number(r.pagado||0);
 const sem=r=>pagado(r)>=PRECIO?"G":pagado(r)>0?"Y":"R";
@@ -114,10 +114,10 @@ async function leer(src){try{await cargarOCR();
   const r=await Promise.race([window.Tesseract.recognize(src,"eng"),new Promise((_,no)=>setTimeout(no,45000))]);return {valor:parseValor(r.data.text),ref:parseRef(r.data.text)}}catch(e){return {valor:null,ref:null}}}
 
 /* Campos del formulario (inscripción y edición del administrador) */
-const F=[["nombres","Nombres"],["apellidos","Apellidos"],["tdoc","Tipo de documento",["CC","TI","CE","Pasaporte"]],["doc","Número de documento"],["nac","Fecha de nacimiento (define tu categoría)","date"],["genero","Género",["Masculino","Femenino","Otro"]],["email","Correo","email"],["cel","Celular / WhatsApp","tel"],["ciudad","Ciudad de residencia"],["club","Club o equipo"],["talla","Talla de camiseta",["XS","S","M","L","XL","XXL"]],["eps","EPS"],["rh","Grupo sanguíneo (RH)",["O+","O-","A+","A-","B+","B-","AB+","AB-"]],["temerg","Teléfono de emergencia","tel"]];
+const F=[["nombres","Nombres"],["apellidos","Apellidos"],["tdoc","Tipo de documento",["CC","TI","CE","Pasaporte"]],["doc","Número de documento"],["nac","Fecha de nacimiento (define tu categoría)","date"],["genero","Género",["Masculino","Femenino","Otro"]],["email","Correo","email"],["cel","Celular / WhatsApp","tel"],["ciudad","Ciudad de residencia"],["club","Club o equipo (opcional)"],["talla","Talla de camiseta",["XS","S","M","L","XL","XXL","XXXL"]],["eps","EPS"],["rh","Grupo sanguíneo (RH)",["O+","O-","A+","A-","B+","B-","AB+","AB-"]],["temerg","Teléfono de emergencia","tel"]];
 function fld(f,v,pre,ro){const k=f[0],x=f[2],req=k!=="club",lab=`<label>${f[1]}${req?"*":""}</label>`;
   if(Array.isArray(x))return `<div>${lab}<select id="${pre+k}" name="${k}">${x.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select></div>`;
-  return `<div>${lab}<input id="${pre+k}" name="${k}" type="${x||"text"}" value="${esc(v||"")}" maxlength="80" ${req?"required":""} ${ro?"disabled":""}></div>`}
+  return `<div>${lab}<input id="${pre+k}" name="${k}" type="${x||"text"}" value="${esc(v||"")}" maxlength="80" ${k==="club"?'placeholder="Ej.: Libre, Turista o el nombre de tu club"':""} ${req?"required":""} ${ro?"disabled":""}></div>`}
 
 function wa(id){const p=priv.find(x=>x.id===id),r=rows.find(x=>x.id===id);if(!p||!p.cel)return"";
   let n=String(p.cel).replace(/\D/g,"");if(n.length===10)n="57"+n;
@@ -146,7 +146,7 @@ function listHTML(){
 function vPanel(){
   const c={G:0,Y:0,R:0};rows.forEach(r=>c[sem(r)]++);
   const rec=rows.reduce((a,r)=>a+pagado(r),0);
-  return `<div class="kpis"><div class="kpi"><b>${rows.length}</b><span>Inscritos</span></div>
+  return `${resBox()}<div class="kpis"><div class="kpi"><b>${rows.length}</b><span>Inscritos</span></div>
   <div class="kpi"><b><i class="dot G"></i>${c.G}</b><span>Pago completo</span></div>
   <div class="kpi"><b><i class="dot Y"></i>${c.Y}</b><span>Abonaron</span></div>
   <div class="kpi"><b><i class="dot R"></i>${c.R}</b><span>Sin pago</span></div></div>
@@ -158,7 +158,9 @@ function vPanel(){
   <div class="card" id="lst">${listHTML()}</div>`;
 }
 function vInsc(){
-  return `<form class="card" id="f" onsubmit="return false"><h2>Formulario de inscripción</h2><p id="imsg" style="font-weight:700;color:var(--r)"></p>
+  return `<form class="card" onsubmit="return false" style="border-color:var(--y)"><h2>¿Ya enviaste un abono menor a ${COP(MIN)}?</h2><p class="note">Completa tu pago aquí con el <b>mismo documento</b> con el que te inscribiste. Cuando tus pagos sumen ${COP(MIN)} o más, apareces en la lista de inscritos.</p>
+  <label>Número de documento*</label><input id="cd" maxlength="30"><label>Nombre de quien hace el pago*</label><input id="ct" maxlength="80"><label>Foto del comprobante*</label><input id="cf" type="file" accept="image/*"><button class="btn" data-a="extra">Enviar comprobante</button><p id="cmsg" class="note"></p></form>
+  <form class="card" id="f" onsubmit="return false"><h2>Formulario de inscripción</h2><p id="imsg" style="font-weight:700;color:var(--r)"></p>
   <div class="g2">${F.map(f=>fld(f,"","r_")).join("")}</div>
   <p class="note"><a href="info.html#reglamento" target="_blank">Leer el reglamento y descargo de responsabilidad</a> (incluye la política de no devolución).</p>
   <label><input type="checkbox" name="ok" required style="width:auto"> He leído y acepto el reglamento y descargo de responsabilidad.*</label>
@@ -168,7 +170,7 @@ function vPago(){
   const dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{nombres:dr.pub.nombres,apellidos:dr.pub.apellidos,pagado:0}:rows.find(x=>x.id===payFor);if(!r)return"";
   const intro=dr?`<p class="box warn" style="font-weight:600">Paso 2 de 2 · Tu inscripción <b>solo queda registrada</b> cuando envíes el abono inicial de <b>${COP(MIN)} o más</b> y la página lea el valor en el comprobante. Sin pago no hay inscripción.</p>`:"";
   return `<form class="card" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>${intro}
-  <p class="note">Paga por Nequi al <b>${NEQUI}</b> a nombre de <b>${TITULAR}</b>. Puedes pagar completo o abonar, pero el <b>abono inicial mínimo es de ${COP(MIN)}</b>. En la foto se debe ver el valor y el nombre de quien paga; el organizador lo verifica. Pendiente: ${COP(PRECIO-pagado(r))}. Fecha límite: 2 de marzo de 2027.</p>
+  <p class="note">Paga por Nequi al <b>${NEQUI}</b> a nombre de <b>${TITULAR}</b>. Puedes pagar completo o abonar, pero el <b>abono inicial mínimo es de ${COP(MIN)}</b>. En la foto se debe ver el valor y el nombre de quien paga; el organizador lo verifica. Pendiente: ${COP(PRECIO-pagado(r))}. Fecha límite: 2 de febrero de 2027.</p>
   <label>Nombre de quien hace el pago*</label><input id="pt" maxlength="80">
   <label>Foto del comprobante*</label><input id="pf" type="file" accept="image/*">
   <button class="btn" data-a="sendpay">Enviar comprobante</button> ${dr?'<button class="btn o" data-a="cancel">Cancelar inscripción</button>':'<button class="btn o" data-a="cancel">Pagar o abonar después</button>'}<p id="pmsg" class="note"></p></form>`;
@@ -191,17 +193,23 @@ function pagoRow(p,rid){
   return `<div class="row" style="align-items:flex-start"><div><b>${est}</b><div class="sub">Pagó: ${esc(p.titular)} · ${esc(String(p.fecha||"").slice(0,10))}</div>
   <div class="sub">Valor leído por la página: ${p.leido!=null?COP(p.leido):"no se pudo leer"}${low}</div>${rf}${im}</div><div>${act}</div></div>`;
 }
-function vHist(){const r=rows.find(x=>x.id===histId)||{};
+function vHist(){const r0=rows.find(x=>x.id===histId),r=r0||priv.find(x=>x.id===histId)||{},tt=r0?pagado(r0):(+r.confirmado||0);
   return `<div class="card" style="border-color:var(--y)"><h2>Historial de pagos · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>
-  <p>Total confirmado: <b>${COP(pagado(r))}</b> de ${COP(PRECIO)}</p>${hist.length?hist.map(p=>pagoRow(p,histId)).join(""):'<p class="note">Esta persona no ha enviado comprobantes.</p>'}
+  <p>Total confirmado: <b>${COP(tt)}</b> de ${COP(PRECIO)}${r0?"":" · <b style=\"color:var(--r)\">aún no aparece en la lista (mínimo "+COP(MIN)+")</b>"}</p>${hist.length?hist.map(p=>pagoRow(p,histId)).join(""):'<p class="note">Esta persona no ha enviado comprobantes.</p>'}
   <button class="btn o" data-a="closeh">Cerrar</button></div>`;
 }
 function vAdmin(){
-  return `<div class="card"><h2>Pagos por revisar</h2>${pagos.length?pagos.map(p=>{const r0=rows.find(x=>x.id===p.inscId),nu=!r0,r=r0||priv.find(x=>x.id===p.inscId)||{};
-  return `<div style="border-top:1px solid var(--br);padding-top:8px"><b>${esc(r.nombres||"(inscripción eliminada)")} ${esc(r.apellidos)}</b> · ${nu?'<b style="color:var(--r)">🆕 Solicitud de inscripción: NO aparece en el panel hasta que confirmes el pago</b>':"Lleva "+COP(pagado(r))}${pagoRow(p,p.inscId)}</div>`}).join(""):'<p class="note">No hay pagos pendientes.</p>'}</div>`;
+  const sol=priv.filter(q=>!rows.some(r=>r.id===q.id));
+  const lista=pagos.length?pagos.map(p=>{const r0=rows.find(x=>x.id===p.inscId),nu=!r0,r=r0||priv.find(x=>x.id===p.inscId)||{};
+  return `<div style="border-top:1px solid var(--br);padding-top:8px"><b>${esc(r.nombres||"(inscripción eliminada)")} ${esc(r.apellidos)}</b> · ${nu?'<b style="color:var(--r)">🆕 Solicitud: aún NO aparece en la lista</b> · lleva confirmado '+COP(+r.confirmado||0)+' de '+COP(MIN)+' mínimos':"Lleva "+COP(pagado(r))}${pagoRow(p,p.inscId)}</div>`}).join(""):'<p class="note">No hay pagos pendientes.</p>';
+  const sl=sol.length?sol.map(q=>{let n=String(q.cel||"").replace(/\D/g,"");if(n.length===10)n="57"+n;
+    return `<div class="row"><div><b>${esc(q.nombres)} ${esc(q.apellidos)}</b><div class="sub">Doc: ${esc(q.doc)} · Cel: ${esc(q.cel)}</div><div class="sub">Confirmado: ${COP(+q.confirmado||0)} · faltan ${COP(Math.max(0,MIN-(+q.confirmado||0)))} para entrar a la lista</div>
+    <div class="acts"><button class="btn s o" data-a="hist" data-id="${esc(q.id)}">🧾 Pagos</button> <a class="btn s o" href="https://wa.me/${n}?text=${encodeURIComponent("Hola "+q.nombres+", te escribimos de la Gran Travesía MAVISO 2027. Para completar tu inscripción falta completar el abono mínimo de "+COP(MIN)+". Llevas "+COP(+q.confirmado||0)+".")}" target="_blank" rel="noopener">💬 WhatsApp</a> <button class="btn s o" data-a="delsol" data-id="${esc(q.id)}">Eliminar solicitud</button></div></div></div>`}).join(""):'<p class="note">No hay solicitudes en espera.</p>';
+  return `<div class="card"><h2>Pagos por revisar</h2>${lista}</div>
+  <div class="card"><h2>Solicitudes en espera (aún no inscritas) · ${sol.length}</h2><p class="note">Personas que llenaron el formulario pero todavía no suman ${COP(MIN)} confirmados. Cuando confirmes pagos que lleguen al mínimo, pasan solas a la lista.</p>${sl}</div>`;
 }
 function vDatos(){
-  const l=[...priv].sort((a,b)=>(a.apellidos||"").localeCompare(b.apellidos||"")),TL=["XS","S","M","L","XL","XXL"];
+  const l=priv.filter(p=>rows.some(r=>r.id===p.id)).sort((a,b)=>(a.apellidos||"").localeCompare(b.apellidos||"")),TL=["XS","S","M","L","XL","XXL","XXXL"];
   return `<div class="card"><h2>Camisetas por talla (${l.length} en total)</h2><div class="kpis" style="grid-template-columns:repeat(3,1fr)">${TL.map(t=>{const x=l.filter(p=>p.talla===t),g=x.filter(p=>sem(rows.find(r=>r.id===p.id)||{})==="G").length;return `<div class="kpi"><b>${x.length}</b><span>${t} · ${g} con pago completo</span></div>`}).join("")}</div></div>
   <div class="card"><h2>Datos de inscritos</h2><button class="btn s" data-a="csv">Descargar Excel (CSV)</button>
   <div class="ov" style="margin-top:10px"><table><tr><th></th><th>Nombre</th><th>Documento</th><th>Celular</th><th>Talla</th><th>Categoría</th><th>EPS</th><th>RH</th><th>Emergencia</th><th></th></tr>
@@ -215,11 +223,14 @@ function vLogin(){
 document.addEventListener("click",async e=>{
   if(e.target.closest("#lb")){$("#lb").classList.remove("on");return}
   if(e.target.classList.contains("zi")){$("#lbi").src=e.target.src;$("#lb").classList.add("on");return}
-  const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;msg="";edId=null;render();return}
+  const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;msg="";res=null;edId=null;render();return}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   if(a==="pay"){tab="panel";payFor=id;render();window.scrollTo(0,0)}
   else if(a==="cancel"){if(draftIns&&draftIns.id===payFor){draftIns=null;tab="insc"}payFor=null;render()}
   else if(a==="save")save();
+  else if(a==="extra")sendExtra();
+  else if(a==="delsol"){if(confirm("¿Eliminar esta solicitud? Se borra su ficha; sus comprobantes quedan guardados.")){try{await deleteDoc(doc(db,"privado",id))}catch(err){alert("No se pudo eliminar.")}}}
+  else if(a==="closeres"){res=null;render()}
   else if(a==="sendpay")sendPay();
   else if(a==="ok"||a==="no")review(id,b.dataset.r,a==="ok");
   else if(a==="edit"){tab="panel";edId=id;render();window.scrollTo(0,0)}
@@ -252,6 +263,9 @@ async function save(){
     draftIns={id,d,pub,creado,categoria};msg="";tab="panel";payFor=id;render();window.scrollTo(0,0);
   }catch(err){const m="No se pudo continuar. Revisa tu conexión e intenta de nuevo.";if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}}
 }
+const waOrg=t=>"https://wa.me/573155510341?text="+encodeURIComponent(t);
+const pubDe=(q,tot)=>({nombres:String(q.nombres||"").trim(),apellidos:String(q.apellidos||"").trim(),ciudad:String(q.ciudad||"").trim(),categoria:q.categoria||catDe(q.nac),pagado:tot,creado:q.creado||new Date().toISOString()});
+function resBox(){if(!res)return"";return `<div class="card" style="border-color:${res.t==="ok"?"var(--g)":res.t==="warn"?"var(--r)":"var(--y)"};border-width:2px"><p style="margin:0 0 8px;font-weight:600">${res.m}</p>${res.wa?`<a class="btn s" href="${esc(res.wa)}" target="_blank" rel="noopener">💬 Avisar por WhatsApp al organizador</a> `:""}<button class="btn s o" data-a="closeres">Cerrar</button></div>`}
 async function sendPay(){
   const t=$("#pt").value.trim(),file=$("#pf").files[0],out=$("#pmsg"),dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{pagado:0}:rows.find(x=>x.id===payFor);
   if(!t||!file){out.textContent="Completa el nombre y la foto del comprobante.";return}
@@ -259,42 +273,67 @@ async function sendPay(){
   try{
     let img=await comprimir(file);if(img.length>700000)img=await comprimir(file,.45);
     const lec=await leer(img),leido=lec.valor,ref=lec.ref,exige=dr?true:pagado(r||{})<MIN;
-    if(dr&&leido!==null&&leido<MIN){out.textContent="";alert("El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago. Tu inscripción se completa cuando envíes un abono de "+COP(MIN)+" o más.");return}
     const pref=doc(collection(db,"pagos"));let dup=false;
     if(ref){try{await setDoc(doc(db,"refs",ref),{pid:pref.id,insc:payFor,t:Date.now()})}catch(e){dup=!!e&&e.code==="permission-denied"}}
     const pago={inscId:payFor,titular:t,imagen:img,estado:"pendiente",monto:null,leido,ref:ref||null,fecha:new Date().toISOString()};
     if(dr){
-      const ok=leido!==null&&leido>=MIN&&!dup,b=writeBatch(db);
+      const ok=leido!==null&&leido>=MIN&&!dup,b=writeBatch(db),nom=dr.pub.nombres+" "+dr.pub.apellidos;
       if(ok)b.set(doc(db,"publico",dr.id),dr.pub);
       b.set(doc(db,"privado",dr.id),{...dr.d,categoria:dr.categoria,creado:dr.creado});b.set(pref,pago);
-      try{await b.commit()}catch(err){if(err&&err.code==="permission-denied"){out.textContent="Ya hay una inscripción o una solicitud en revisión con ese documento. Escribe al WhatsApp 315 551 0341.";return}throw err}
+      try{await b.commit()}catch(err){if(err&&err.code==="permission-denied"){out.textContent="Ya hay una inscripción o una solicitud con ese documento. Para sumar un pago, usa «Completar mi pago» en la pestaña Inscribirme, o escribe al WhatsApp 315 551 0341.";return}throw err}
+      const w=waOrg("Hola, soy "+nom+" (documento "+dr.d.doc+"). Acabo de enviar mi comprobante de pago "+(leido!==null?"por "+COP(leido):"")+" para la Gran Travesía MAVISO 2027.");
+      res=ok?{t:"ok",m:"¡Listo! Quedaste inscrito: el valor leído ("+COP(leido)+") cumple el abono mínimo. El organizador confirmará tu pago y tu semáforo se actualizará.",wa:w}
+        :(leido!==null&&leido<MIN)?{t:"warn",m:"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago. Tu comprobante de "+COP(leido)+" quedó guardado para el organizador. Aún NO apareces en la lista: para entrar debes completar "+COP(MIN)+" (te faltan "+COP(MIN-leido)+"). Envía el resto desde «Inscribirme → Completar mi pago» con tu documento.",wa:w}
+        :{t:"info",m:"Recibimos tu comprobante, pero no pudimos validarlo automáticamente"+(dup?" (ya figura en el sistema)":" (no se pudo leer el valor)")+". Tu inscripción quedará registrada cuando el organizador lo verifique.",wa:w};
       draftIns=null;payFor=null;msg="";tab="panel";render();window.scrollTo(0,0);
-      alert(ok?"¡Listo! Quedaste inscrito: el valor leído ("+COP(leido)+") cumple el abono mínimo. El organizador confirmará tu pago y tu semáforo se actualizará."
-        :"Recibimos tu comprobante, pero no pudimos validarlo automáticamente"+(dup?" (ya figura en el sistema)":" (no se pudo leer el valor)")+". Tu inscripción quedará registrada cuando el organizador lo verifique.");
       return;
     }
     await setDoc(pref,pago);
-    payFor=null;msg="";render();
-    if(dup)alert("Este comprobante ya figura en el sistema. El organizador lo revisará.");else alert(leido===null?"Recibimos tu comprobante. No pudimos leer el valor automáticamente, así que el organizador lo revisará. Recuerda que el abono inicial mínimo es de "+COP(MIN)+"."
-      :(exige&&leido<MIN)?"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago."
-      :"Recibimos tu comprobante"+(exige?" y el valor cumple el abono mínimo de "+COP(MIN):"")+". El organizador lo verificará y tu semáforo se actualizará cuando lo confirme.");
+    payFor=null;msg="";
+    const rr=rows.find(x=>x.id===pref.id)||{};
+    res=dup?{t:"warn",m:"Este comprobante ya figura en el sistema. El organizador lo revisará."}
+      :leido===null?{t:"info",m:"Recibimos tu comprobante. No pudimos leer el valor automáticamente, así que el organizador lo revisará."}
+      :(exige&&leido<MIN)?{t:"warn",m:"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago."}
+      :{t:"ok",m:"Recibimos tu comprobante"+(exige?" y el valor cumple el abono mínimo de "+COP(MIN):"")+". El organizador lo verificará y tu semáforo se actualizará cuando lo confirme."};
+    render();window.scrollTo(0,0);
   }catch(err){out.textContent="No se pudo enviar el comprobante. Intenta con otra foto."}
+}
+async function sendExtra(){
+  const dn=String($("#cd").value).toUpperCase().replace(/[^0-9A-Z]/g,""),t=$("#ct").value.trim(),file=$("#cf").files[0],out=$("#cmsg");
+  if(!dn||!t||!file){out.textContent="Completa tu documento, el nombre de quien paga y la foto.";return}
+  out.textContent="Leyendo y enviando el comprobante… puede tardar unos segundos.";
+  try{
+    const id=await sha(dn);
+    if((await getDoc(doc(db,"publico",id))).exists()){out.textContent="Ya apareces en la lista de inscritos. Para abonar, búscate en el Panel y toca «Pagar / abonar».";return}
+    let img=await comprimir(file);if(img.length>700000)img=await comprimir(file,.45);
+    const lec=await leer(img),leido=lec.valor,ref=lec.ref,pref=doc(collection(db,"pagos"));let dup=false;
+    if(ref){try{await setDoc(doc(db,"refs",ref),{pid:pref.id,insc:id,t:Date.now()})}catch(e){dup=!!e&&e.code==="permission-denied"}}
+    await setDoc(pref,{inscId:id,titular:t,imagen:img,estado:"pendiente",monto:null,leido,ref:ref||null,fecha:new Date().toISOString()});
+    res={t:dup?"warn":"info",m:(dup?"Este comprobante ya figura en el sistema. El organizador lo revisará. ":"Recibimos tu comprobante"+(leido!==null?" de "+COP(leido):"")+". ")+"El organizador sumará tus pagos y, cuando lleguen a "+COP(MIN)+" o más, apareces en la lista de inscritos. Si aún no llenaste el formulario de inscripción, tu comprobante no tendrá efecto: primero inscríbete.",wa:waOrg("Hola, envié un comprobante adicional de pago (documento "+dn+") para la Gran Travesía MAVISO 2027.")};
+    tab="panel";render();window.scrollTo(0,0);
+  }catch(err){out.textContent="No se pudo enviar. Revisa tu conexión e intenta con otra foto."}
 }
 async function review(pid,rid,ok){
   try{
-    const b=writeBatch(db);
+    const b=writeBatch(db);let aviso="";
     if(ok){const inp=document.getElementById("m"+pid),v=+(inp&&inp.value);if(!(v>0)){inp&&inp.focus();return}
       b.update(doc(db,"pagos",pid),{estado:"confirmado",monto:v});
       if(rows.some(x=>x.id===rid))b.update(doc(db,"publico",rid),{pagado:increment(v)});
-      else{const q=priv.find(x=>x.id===rid);if(!q){alert("No se encontró la inscripción de este pago.");return}b.set(doc(db,"publico",rid),{nombres:String(q.nombres||"").trim(),apellidos:String(q.apellidos||"").trim(),ciudad:String(q.ciudad||"").trim(),categoria:q.categoria||catDe(q.nac),pagado:v,creado:q.creado||new Date().toISOString()})}}
+      else{const q=priv.find(x=>x.id===rid);if(!q){alert("No se encontró la inscripción de este pago.");return}
+        const tot=(+q.confirmado||0)+v;b.update(doc(db,"privado",rid),{confirmado:tot});
+        if(tot>=MIN){b.set(doc(db,"publico",rid),pubDe(q,tot));aviso="Confirmado. "+(q.nombres||"La persona")+" ya aparece en la lista de inscritos con "+COP(tot)+"."}
+        else aviso="Confirmado "+COP(v)+". Lleva "+COP(tot)+"; le faltan "+COP(MIN-tot)+" para entrar a la lista de inscritos."}}
     else b.update(doc(db,"pagos",pid),{estado:"rechazado"});
-    await b.commit();
+    await b.commit();if(aviso)alert(aviso);
   }catch(err){alert("No se pudo guardar el cambio.")}
 }
 async function fix(pid,rid,old){
   const s=prompt("Valor correcto de este pago (COP):",old);if(s===null)return;
   const v=parseInt(String(s).replace(/\D/g,""),10);if(isNaN(v)){alert("Valor no válido.");return}
-  try{const b=writeBatch(db);b.update(doc(db,"pagos",pid),{monto:v});b.update(doc(db,"publico",rid),{pagado:increment(v-old)});await b.commit()}catch(err){alert("No se pudo corregir.")}
+  try{const b=writeBatch(db);b.update(doc(db,"pagos",pid),{monto:v});
+    if(rows.some(x=>x.id===rid))b.update(doc(db,"publico",rid),{pagado:increment(v-old)});
+    else{const q=priv.find(x=>x.id===rid);if(!q){alert("No se encontró la inscripción.");return}const tot=Math.max(0,(+q.confirmado||0)+v-old);b.update(doc(db,"privado",rid),{confirmado:tot});if(tot>=MIN)b.set(doc(db,"publico",rid),pubDe(q,tot))}
+    await b.commit()}catch(err){alert("No se pudo corregir.")}
 }
 async function saveEdit(){
   const v={};
@@ -315,7 +354,7 @@ function csv(){
   const cols=["nombres","apellidos","tdoc","doc","nac","genero","email","cel","ciudad","club","categoria","talla","eps","rh","temerg"];
   const qq=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
   const lines=[[...cols,"pagado","estado"].map(qq).join(",")];
-  priv.forEach(p=>{const r=rows.find(x=>x.id===p.id)||{};lines.push([...cols.map(c=>p[c]),pagado(r),semTxt(r)].map(qq).join(","))});
+  priv.filter(p=>rows.some(r=>r.id===p.id)).forEach(p=>{const r=rows.find(x=>x.id===p.id)||{};lines.push([...cols.map(c=>p[c]),pagado(r),semTxt(r)].map(qq).join(","))});
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"}));a.download="inscritos-maviso-2027.csv";a.click();
 }
 
