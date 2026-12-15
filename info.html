@@ -13,8 +13,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-app
 header{background:var(--ac);color:var(--acx);padding:20px 16px}
 header h1{margin:0;font-size:26px;letter-spacing:1px}header p{margin:4px 0 0}
 main{max-width:900px;margin:0 auto;padding:12px}
-nav{display:flex;gap:6px;margin-bottom:12px}
-nav button{flex:1;padding:10px 2px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+nav{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+nav button{flex:1 0 auto;white-space:nowrap;padding:10px 12px;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
 nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:14px;margin-bottom:12px}
 h2{margin:0 0 10px;font-size:18px}
@@ -36,17 +36,30 @@ input,textarea{width:100%;padding:10px;border:1px solid var(--br);border-radius:
 .rx button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 #lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);align-items:center;justify-content:center;z-index:9}
 #lb.on{display:flex}#lb img{max-width:100%;max-height:100%}
+
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.pc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer}
+.pr{color:#c0392b;font-weight:800;font-size:18px}
+.qty{display:flex;align-items:center;gap:10px}.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--br);background:var(--card);color:var(--tx);font-size:18px}
+select{width:100%;padding:8px;border:1px solid var(--br);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+#adbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;justify-content:center;align-items:center;background:#fff;border-top:2px solid var(--ac);padding:4px 36px;min-height:56px;box-shadow:0 -2px 10px rgba(0,0,0,.15)}
+#adbar img{max-height:72px;max-width:100%;object-fit:contain;display:block}
+#adx{position:absolute;right:6px;top:4px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:24px;height:24px;font-size:16px;line-height:1;cursor:pointer}
+#adbar .dots{position:absolute;left:8px;bottom:4px;display:flex;gap:3px}
+#adbar .dots i{width:6px;height:6px;border-radius:50%;background:#bbb}#adbar .dots i.on{background:var(--ac)}
 </style>
 </head>
 <body>
 <header><h1>MAVISO 2027</h1><p>Gran Travesía MTB · 7 de marzo de 2027</p>
 <p><a href="./" style="color:inherit">← Volver a inscripciones</a></p></header>
 <main><nav id="nav"></nav><div id="v"></div></main>
+<div id="adbar"></div>
 <div id="lb"><img id="lbi" alt=""></div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,query,orderBy,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,getDoc,query,orderBy,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
@@ -69,9 +82,9 @@ const REG=[
 ["Menores de edad","Si soy menor de 18 años, mi padre, madre o acudiente autoriza mi participación y acepta este reglamento."]];
 const KIT0="El kit completo del evento incluye el jersey oficial (según la talla elegida en la inscripción) y los demás artículos que se anunciarán aquí.\nEl kit se entrega asista o no el participante.";
 const PARADAS=[["Salida · Inírida","0"],["P1 · Guamal","14,8"],["P2 · Campamento","20,9"],["P3 · Sendero","24,6"],["P4 · Guacamayas","28,7"],["Meta · Playas de Maviso","33,2"]];
-const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit"],["patro","Patrocinadores"]];
+const TABS=[["recorrido","Recorrido"],["galeria","Galería"],["reglamento","Reglamento"],["kit","Kit-Jersey"],["tienda","Tienda"],["patro","Patrocinadores"]];
 let tab=location.hash.slice(1);if(!TABS.some(t=>t[0]===tab))tab="recorrido";
-let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{}},regDraft=null,fotos=[],jers=[],R={},gSub=false,pSub=false,pats=[],kSub=false;
+let isAdmin=false,cfg={recorrido:{},kit:{},reglamento:{},alquiler:{}},regDraft=null,prods=[],cart={},tal={},ped=[],tSub=false,oSub=false,wantBike=false,ord={n:"",c:"",d:"",o:""},ordHtml="",ads=[],adI=0,adT=null,adHide=false,fotos=[],jers=[],R={},gSub=false,pSub=false,pats=[],kSub=false;
 const typing=()=>["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
 const soft=()=>{if(!typing())render()};
 function comprimir(file,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
@@ -84,8 +97,42 @@ function vPat(){
   const ps=pats.filter(p=>String(p.img).startsWith("data:image/"));
   const card=p=>{const ok=/^https?:\/\//i.test(p.link||"");const im=`<img src="${esc(p.img)}" alt="${esc(p.nombre||"Patrocinador")}" style="width:100%;aspect-ratio:3/2;object-fit:contain;background:#fff;border-radius:8px">`;return `<div style="text-align:center">${ok?`<a href="${esc(p.link)}" target="_blank" rel="noopener">${im}</a>`:im}<div style="font-size:13px;font-weight:600">${esc(p.nombre||"")}</div>${isAdmin?`<button class="btn s o" data-a="delp" data-id="${esc(p.id)}">Borrar</button>`:""}</div>`};
   return `<div class="card"><h2>Patrocinadores</h2>${ps.length?`<div class="gal1" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${ps.map(card).join("")}</div><p class="note">¡Gracias a quienes hacen posible la Gran Travesía MAVISO 2027!</p>`:'<p class="note">Pronto publicaremos a quienes apoyan el evento.</p>'}</div>
-  ${isAdmin?`<div class="card"><h2>Agregar patrocinador</h2><input id="pn" placeholder="Nombre del patrocinador"><input id="pl" placeholder="Enlace (opcional, https://…)"><input id="pf" type="file" accept="image/*"><button class="btn" data-a="upp">Subir logo</button><p id="pmsg" class="note"></p></div>`:""}`;
+  ${isAdmin?`<div class="card"><h2>Agregar patrocinador</h2><input id="pn" placeholder="Nombre del patrocinador"><input id="pl" placeholder="Enlace (opcional, https://…)"><input id="pf" type="file" accept="image/*"><button class="btn" data-a="upp">Subir logo</button><p id="pmsg" class="note"></p></div>
+  <div class="card"><h2>Listón inferior de anuncios</h2><p class="note">Imagen horizontal (ej. 1200×300). Sale en una franja fija al pie de la página y van rotando.</p><input id="anf" type="file" accept="image/*"><input id="ant" placeholder="Título (opcional)"><input id="anl" placeholder="Enlace (opcional, https://…)"><button class="btn" data-a="upa">Subir anuncio</button><p id="anmsg" class="note"></p>${ads.map(a=>`<div class="row"><img src="${esc(a.img)}" alt="" style="height:44px;max-width:65%;object-fit:contain;background:#fff;border-radius:6px"><button class="btn s o" data-a="dela" data-id="${esc(a.id)}">Borrar</button></div>`).join("")}</div>`:""}`;
 }
+/* listón inferior de anuncios */
+function paintAd(){const b=$("#adbar");if(!b)return;
+  if(!ads.length||adHide){b.style.display="none";document.body.style.paddingBottom="";return}
+  const n=ads.length,a=ads[adI%n],im=`<img src="${esc(a.img)}" alt="${esc(a.titulo||"Anuncio")}">`;
+  b.innerHTML=`${/^https?:\/\//i.test(a.link||"")?`<a href="${esc(a.link)}" target="_blank" rel="noopener">${im}</a>`:im}<button id="adx" aria-label="Cerrar">×</button>${n>1?`<div class="dots">${ads.map((_,i)=>`<i class="${i===adI%n?"on":""}"></i>`).join("")}</div>`:""}`;
+  b.style.display="flex";document.body.style.paddingBottom="88px"}
+function adsStart(list){ads=list;clearInterval(adT);adI=0;paintAd();if(list.length>1)adT=setInterval(()=>{adI++;paintAd()},6000)}
+
+/* tienda */
+const money=n=>"$"+Number(n||0).toLocaleString("es-CO");
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("maviso2027:"+s));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function needT(){if(tSub)return;tSub=true;onSnapshot(collection(db,"tienda"),s=>{prods=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.t||0)-(b.t||0));soft()},console.error)}
+function needO(){if(oSub)return;oSub=true;onSnapshot(collection(db,"pedidos"),s=>{ped=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.t||0)-(a.t||0));soft()},console.error)}
+const tallasDe=p=>String(p.tallas||"").split(",").map(x=>x.trim()).filter(Boolean);
+const talla=p=>{const tl=tallasDe(p);return tl.length?(tal[p.id]||tl[0]):""};
+const cartTotal=()=>{const al=cfg.alquiler||{};let t=0;for(const p of prods)t+=(cart[p.id]||0)*(+p.precio||0);if(wantBike)t+=+al.precio||0;return t};
+function vTienda(){
+  const ps=prods.filter(p=>String(p.img).startsWith("data:image/")),al=cfg.alquiler||{};
+  const card=p=>`<div class="pc"><img src="${esc(p.img)}" alt="${esc(p.nombre)}" data-a="zoomi"><b>${esc(p.nombre)}</b><div>${+p.antes?`<s class="note">${money(p.antes)}</s> `:""}<span class="pr">${money(p.precio)}</span></div>${p.desc?`<p class="note" style="margin:0">${esc(p.desc)}</p>`:""}${p.agotado?"<p><b>Agotado</b></p>":`${tallasDe(p).length?`<select class="ts" data-id="${esc(p.id)}">${tallasDe(p).map(x=>`<option ${talla(p)===x?"selected":""}>${esc(x)}</option>`).join("")}</select>`:""}<div class="qty"><button data-a="tq" data-id="${esc(p.id)}" data-d="-1">−</button><b>${cart[p.id]||0}</b><button data-a="tq" data-id="${esc(p.id)}" data-d="1">+</button></div>`}${isAdmin?`<div><button class="btn s o" data-a="tag" data-id="${esc(p.id)}">${p.agotado?"Disponible":"Agotado"}</button> <button class="btn s o" data-a="delt" data-id="${esc(p.id)}">Borrar</button></div>`:""}</div>`;
+  const items=ps.filter(p=>cart[p.id]>0);
+  return `<div class="card"><h2>Tienda del evento</h2>${ps.length?`<div class="pg">${ps.map(card).join("")}</div><p class="note">Elige tus artículos con + y − y envía tu pedido abajo. El organizador te escribirá por WhatsApp para coordinar el pago y la entrega.</p>`:'<p class="note">Pronto publicaremos los artículos disponibles.</p>'}</div>
+  <div class="card"><h2>🚲 Alquiler de bicicleta</h2><p>${esc(al.texto||"¿No puedes traer tu bicicleta? Pide una para el día del evento (7 de marzo de 2027). El organizador te escribirá por WhatsApp para confirmar si hay una bicicleta acorde a ti.")}</p><p><b>Valor: ${al.precio?money(al.precio):"por confirmar"}</b></p><p class="note">Solo para personas ya inscritas en el evento.</p><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px"><input type="checkbox" data-a="talq" ${wantBike?"checked":""} style="width:auto"> Quiero alquilar una bicicleta</label></div>
+  <div class="card"><h2>Tu pedido</h2>${items.map(p=>`<div class="row"><span>${cart[p.id]} × ${esc(p.nombre)}${talla(p)?" ("+esc(talla(p))+")":""}</span><b>${money(cart[p.id]*p.precio)}</b></div>`).join("")}${wantBike?`<div class="row"><span>🚲 Alquiler de bicicleta</span><b>${al.precio?money(al.precio):"Por confirmar"}</b></div>`:""}${!items.length&&!wantBike?'<p class="note">Aún no has elegido nada.</p>':`<div class="row"><b>Total</b><b>${money(cartTotal())}</b></div>`}
+  <label>Nombre completo</label><input id="on" value="${esc(ord.n)}"><label>Celular / WhatsApp</label><input id="oc" type="tel" value="${esc(ord.c)}">${wantBike?`<label>Número de documento con el que te inscribiste (obligatorio para el alquiler)</label><input id="od" value="${esc(ord.d)}">`:""}<label>Nota (talla, estatura para la bicicleta, etc.)</label><textarea id="oo" rows="2">${esc(ord.o)}</textarea><button class="btn" data-a="sendo">Enviar pedido</button><p id="omsg" class="note">${ordHtml}</p></div>
+  ${isAdmin?`<div class="card"><h2>Agregar artículo</h2><input id="an" placeholder="Nombre (ej. Buzo oficial)"><input id="ap" type="number" placeholder="Precio en COP"><input id="aa" type="number" placeholder="Precio anterior (opcional, sale tachado)"><input id="at" placeholder="Tallas (opcional, separadas por coma: S,M,L,XL)"><textarea id="ad" rows="2" placeholder="Descripción (opcional)"></textarea><input id="af" type="file" accept="image/*"><button class="btn" data-a="upt">Publicar artículo</button><p id="amsg" class="note"></p></div>
+  <div class="card"><h2>Alquiler de bicicleta (administrador)</h2><input id="qp" type="number" placeholder="Valor del alquiler en COP" value="${esc(al.precio||"")}"><textarea id="qt" rows="3" placeholder="Texto para los participantes (opcional)">${esc(al.texto||"")}</textarea><button class="btn" data-a="saveq">Guardar alquiler</button></div>
+  ${vPed()}`:""}`;
+}
+function vPed(){const nu=ped.filter(o=>o.estado==="nuevo").length;
+  return `<div class="card"><h2>Pedidos (${nu} nuevos)</h2>${ped.length?ped.map(o=>`<div class="row" style="align-items:flex-start;flex-direction:column"><div><b>${esc(o.nombre)}</b> · ${esc(o.cel)} ${o.estado==="nuevo"?"🆕":"✅"} <span class="note">${new Date(o.t).toLocaleDateString("es-CO")}</span></div>${(o.items||[]).map(i=>`<div class="note">${esc(i.q)} × ${esc(i.n)}${i.tl?" ("+esc(i.tl)+")":""}</div>`).join("")}${o.alquiler?`<div><b>🚲 Pide alquiler de bicicleta</b> · inscrito: ${esc(o.inscNom||"sí")}</div>`:""}${o.nota?`<div class="note">Nota: ${esc(o.nota)}</div>`:""}<div><b>Total: ${money(o.total)}</b>${o.alquiler&&!(+(cfg.alquiler||{}).precio)?" (alquiler por confirmar)":""}</div><div><a class="btn s o" href="https://wa.me/57${esc(String(o.cel).replace(/\D/g,""))}?text=${encodeURIComponent("Hola "+o.nombre+", te escribimos de la Gran Travesía MAVISO 2027 sobre tu pedido.")}" target="_blank" rel="noopener">💬 WhatsApp</a> <button class="btn s o" data-a="ped_ok" data-id="${esc(o.id)}">${o.estado==="nuevo"?"Marcar atendido":"Reabrir"}</button> <button class="btn s o" data-a="ped_del" data-id="${esc(o.id)}">Borrar</button></div></div>`).join(""):'<p class="note">Aún no hay pedidos.</p>'}</div>`}
+document.addEventListener("input",e=>{const i=e.target.id;if(i==="on")ord.n=e.target.value;else if(i==="oc")ord.c=e.target.value;else if(i==="od")ord.d=e.target.value;else if(i==="oo")ord.o=e.target.value});
+document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest(".ts");if(s)tal[s.dataset.id]=s.value});
+document.addEventListener("click",e=>{if(e.target.id==="adx"){adHide=true;paintAd()}});
 function needG(){if(gSub)return;gSub=true;onSnapshot(query(collection(db,"galeria"),orderBy("t","desc")),s=>{fotos=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
 function needK(){if(kSub)return;kSub=true;onSnapshot(query(collection(db,"kitfotos"),orderBy("t","desc")),s=>{jers=s.docs.map(d=>({...d.data(),id:d.id}));soft()},console.error)}
 
@@ -106,9 +153,9 @@ const tot=r=>r?Math.max(0,r.h||0)+Math.max(0,r.l||0)+Math.max(0,r.r||0):0;
 
 function render(){
   $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("");
-  if(tab==="galeria")needG();if(tab==="patro")needP();if(tab==="kit")needK();
+  if(tab==="galeria")needG();if(tab==="patro")needP();if(tab==="tienda"){needT();if(isAdmin)needO()}if(tab==="kit")needK();
   $("#v").innerHTML=(isAdmin?'<p class="note">Modo administrador: puedes editar esta sección.</p>':"")+
-    (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="patro"?vPat():tab==="kit"?vKit():vRec());
+    (tab==="galeria"?vGal():tab==="reglamento"?vReg():tab==="patro"?vPat():tab==="tienda"?vTienda():tab==="kit"?vKit():vRec());
 }
 function vRec(){
   const c=cfg.recorrido,u=c.url||"",ok=u.startsWith("https://"),emb=ok&&u.includes("/embed");
@@ -163,6 +210,39 @@ document.addEventListener("click",async e=>{
     else if(a==="delp"){if(confirm("¿Borrar este patrocinador?"))await deleteDoc(doc(db,"patrocinadores",b.dataset.id))}
     else if(a==="upp"){const f=$("#pf").files[0],out=$("#pmsg"),n=$("#pn").value.trim();if(!f||!n){out.textContent="Escribe el nombre y elige el logo.";return}
       out.textContent="Subiendo…";try{await addDoc(collection(db,"patrocinadores"),{img:await logo(f),nombre:n,link:$("#pl").value.trim(),t:Date.now()});out.textContent="Listo."}catch(e){out.textContent="Error: "+e.message}}
+    else if(a==="tq"){const id=b.dataset.id,n=Math.max(0,Math.min(20,(cart[id]||0)+(+b.dataset.d)));if(n)cart[id]=n;else delete cart[id];ordHtml="";render()}
+    else if(a==="talq"){wantBike=!wantBike;ordHtml="";render()}
+    else if(a==="tag"){const p=prods.find(x=>x.id===b.dataset.id);if(p)await setDoc(doc(db,"tienda",p.id),{agotado:!p.agotado},{merge:true})}
+    else if(a==="delt"){if(confirm("¿Borrar este artículo?"))await deleteDoc(doc(db,"tienda",b.dataset.id))}
+    else if(a==="upt"){const f=$("#af").files[0],n=$("#an").value.trim(),pr=+$("#ap").value,out=$("#amsg");if(!f||!n||!(pr>0)){out.textContent="Falta el nombre, el precio o la foto.";return}
+      out.textContent="Subiendo…";await addDoc(collection(db,"tienda"),{nombre:n,precio:pr,antes:+$("#aa").value||0,tallas:$("#at").value.trim(),desc:$("#ad").value.trim(),img:await img(f),agotado:false,t:Date.now()});out.textContent="Listo."}
+    else if(a==="saveq"){await setDoc(doc(db,"config","alquiler"),{precio:+$("#qp").value||0,texto:$("#qt").value.trim()});alert("Guardado")}
+    else if(a==="sendo"){
+      const out=$("#omsg"),nombre=$("#on").value.trim(),cel=$("#oc").value.trim(),nota=$("#oo").value.trim(),dEl=$("#od");
+      ord.n=nombre;ord.c=cel;ord.o=nota;if(dEl)ord.d=dEl.value;
+      const items=prods.filter(p=>cart[p.id]>0).map(p=>({n:p.nombre,p:+p.precio||0,q:cart[p.id],tl:talla(p)}));
+      if(!nombre||cel.replace(/\D/g,"").length<7){out.textContent="Escribe tu nombre y tu celular.";return}
+      if(!items.length&&!wantBike){out.textContent="Elige al menos un artículo o el alquiler.";return}
+      const o={nombre,cel,nota,items,alquiler:wantBike,total:cartTotal(),t:Date.now(),estado:"nuevo"};
+      if(wantBike){
+        const dn=String(ord.d||"").toUpperCase().replace(/[^0-9A-Z]/g,"");
+        if(!dn){out.textContent="Para alquilar una bicicleta escribe el número de documento con el que te inscribiste.";return}
+        out.textContent="Verificando tu inscripción…";
+        const id=await sha(dn),s=await getDoc(doc(db,"publico",id));
+        if(!s.exists()){out.textContent="No encontramos una inscripción con ese documento. El alquiler es solo para personas inscritas: inscríbete primero en la página principal o revisa el número.";return}
+        o.insc=id;o.inscNom=(s.data().nombres||"")+" "+(s.data().apellidos||"");
+      }
+      out.textContent="Enviando…";
+      await addDoc(collection(db,"pedidos"),o);
+      const txt="Hola, soy "+nombre+". Hice un pedido en la página de la Gran Travesía MAVISO 2027: "+items.map(i=>i.q+" × "+i.n+(i.tl?" ("+i.tl+")":"")).join(", ")+(wantBike?(items.length?", ":"")+"alquiler de bicicleta":"")+". Total: "+money(o.total)+".";
+      ordHtml=`<b>¡Pedido enviado!</b> El organizador te escribirá por WhatsApp para confirmar y coordinar el pago. Si prefieres, escríbele tú: <a href="https://wa.me/573155510341?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Abrir WhatsApp</a>`;
+      cart={};wantBike=false;ord={n:"",c:"",d:"",o:""};render();
+    }
+    else if(a==="ped_ok"){const o=ped.find(x=>x.id===b.dataset.id);if(o)await setDoc(doc(db,"pedidos",o.id),{estado:o.estado==="nuevo"?"atendido":"nuevo"},{merge:true})}
+    else if(a==="ped_del"){if(confirm("¿Borrar este pedido?"))await deleteDoc(doc(db,"pedidos",b.dataset.id))}
+    else if(a==="upa"){const f=$("#anf").files[0],out=$("#anmsg");if(!f){out.textContent="Elige una imagen.";return}
+      out.textContent="Subiendo…";await addDoc(collection(db,"anuncios"),{img:await img(f),titulo:$("#ant").value.trim(),link:$("#anl").value.trim(),t:Date.now()});out.textContent="Listo."}
+    else if(a==="dela"){if(confirm("¿Quitar este anuncio del listón?"))await deleteDoc(doc(db,"anuncios",b.dataset.id))}
     else if(a==="upg"){
       const fs=[...$("#gf").files],out=$("#gmsg");if(!fs.length)return;
       for(let i=0;i<fs.length;i++){out.textContent="Subiendo "+(i+1)+" de "+fs.length+"…";await addDoc(collection(db,"galeria"),{img:await img(fs[i]),t:Date.now()+i})}
@@ -188,6 +268,8 @@ document.addEventListener("click",async e=>{
 
 onSnapshot(doc(db,"config","recorrido"),s=>{cfg.recorrido=s.exists()?s.data():{};soft()},console.error);
 onSnapshot(doc(db,"config","reglamento"),s=>{cfg.reglamento=s.exists()?s.data():{};regDraft=null;soft()},console.error);
+onSnapshot(doc(db,"config","alquiler"),s=>{cfg.alquiler=s.exists()?s.data():{};soft()},console.error);
+onSnapshot(collection(db,"anuncios"),s=>{adsStart(s.docs.map(d=>({...d.data(),id:d.id})).filter(a=>String(a.img).startsWith("data:image/")).sort((x,y)=>(x.t||0)-(y.t||0)));soft()},()=>{});
 onSnapshot(doc(db,"config","kit"),s=>{cfg.kit=s.exists()?s.data():{};soft()},console.error);
 onSnapshot(collection(db,"reacciones"),s=>{R={};s.docs.forEach(d=>R[d.id]=d.data());soft()},console.error);
 onAuthStateChanged(auth,u=>{isAdmin=!!u&&u.email===ADMIN;render()});

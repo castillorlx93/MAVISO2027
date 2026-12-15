@@ -9,6 +9,11 @@
 --bg:#f6f4ee;--card:#fff;--tx:#1c2420;--mu:#66706a;--br:#ddd8cc;--ac:#0b6b45;--acx:#fff;--g:#1e9e55;--y:#e7a800;--r:#d93a3a}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121a16;--card:#1b2620;--tx:#ecefe9;--mu:#9aa89f;--br:#2e3b33;--ac:#3fbf86;--acx:#08140e}}
 *{box-sizing:border-box}
+#adbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:8;justify-content:center;align-items:center;background:#fff;border-top:2px solid var(--ac);padding:4px 36px;min-height:56px;box-shadow:0 -2px 10px rgba(0,0,0,.15)}
+#adbar img{max-height:72px;max-width:100%;object-fit:contain;display:block}
+#adx{position:absolute;right:6px;top:4px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:24px;height:24px;font-size:16px;line-height:1;cursor:pointer}
+#adbar .dots{position:absolute;left:8px;bottom:4px;display:flex;gap:3px}
+#adbar .dots i{width:6px;height:6px;border-radius:50%;background:#bbb}#adbar .dots i.on{background:var(--ac)}
 header{position:relative}
 #spon{display:none;overflow:hidden;margin-top:10px;border-radius:10px;background:rgba(255,255,255,.12);padding:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 #spon .tr{display:flex;gap:10px;width:max-content;animation:sp var(--d,30s) linear infinite}
@@ -56,24 +61,36 @@ footer{text-align:center;padding:16px}footer button{background:none;border:0;col
 <p>Inscripción $300.000 COP · Abono inicial mínimo $100.000 · Fecha límite de pago: 2 de marzo de 2027</p>
 <p><a href="https://wa.me/573155510341" style="color:inherit">Información por WhatsApp: 315 551 0341</a></p>
 <p style="font-size:13px;opacity:.9">✈️ Si vienes de otra ciudad: a Inírida se llega solo por avión, con vuelos desde Villavicencio y Bogotá. Consulta con Satena.</p><div id="spon" aria-label="Patrocinadores"><div class="tr"></div></div></header>
-<div class="links"><a href="info.html#recorrido">🗺️ Recorrido</a><a href="info.html#galeria">📷 Galería</a><a href="info.html#reglamento">📄 Reglamento</a><a href="info.html#kit">🎽 Kit</a><a href="info.html#patro">🤝 Patrocinadores</a></div>
+<div class="links"><a href="info.html#recorrido">🗺️ Recorrido</a><a href="info.html#galeria">📷 Galería</a><a href="info.html#reglamento">📄 Reglamento</a><a href="info.html#kit">🎽 Kit-Jersey</a><a href="info.html#tienda">🛍️ Tienda</a><a href="info.html#patro">🤝 Patrocinadores</a></div>
 <main><nav id="nav"></nav><div id="v"><p class="note">Cargando…</p></div></main>
 <footer><button id="adm"></button></footer>
 <div id="lb"><img id="lbi" alt=""></div>
 
+<div id="adbar"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,doc,onSnapshot,writeBatch,setDoc,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,onSnapshot,writeBatch,setDoc,getDoc,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={apiKey:"AIzaSyC6R3Ix572nXJpI2t-XBvQQ6IouWyDW_UU",authDomain:"travesia-maviso-2027.firebaseapp.com",projectId:"travesia-maviso-2027",storageBucket:"travesia-maviso-2027.firebasestorage.app",messagingSenderId:"917156880914",appId:"1:917156880914:web:bbe983220430329c746ecb"};
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
-const ADMIN="castillorlx93@gmail.com",PRECIO=300000,MIN=100000,NEQUI="350 270 4300",TITULAR="Bryan Cadir Castillo";
+const ADMIN="castillorlx93@gmail.com",PRECIO=300000,MIN=100000,NEQUI="315 551 0341",TITULAR="Marcela Gutiérrez Martínez";
 const COP=n=>"$"+Number(n||0).toLocaleString("es-CO");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const $=s=>document.querySelector(s);
-let rows=[],pagos=[],priv=[],hist=[],refs={},isAdmin=false,tab="panel",filtro="todos",q="",payFor=null,edId=null,histId=null,msg="",unsubs=[],unH=()=>{};
+let ads=[],adI=0,adT=null,adHide=false;
+/* listón inferior de anuncios */
+function paintAd(){const b=document.querySelector("#adbar");if(!b)return;
+  if(!ads.length||adHide){b.style.display="none";document.body.style.paddingBottom="";return}
+  const n=ads.length,a=ads[adI%n],im=`<img src="${esc(a.img)}" alt="${esc(a.titulo||"Anuncio")}">`;
+  b.innerHTML=`${/^https?:\/\//i.test(a.link||"")?`<a href="${esc(a.link)}" target="_blank" rel="noopener">${im}</a>`:im}<button id="adx" aria-label="Cerrar">×</button>${n>1?`<div class="dots">${ads.map((_,i)=>`<i class="${i===adI%n?"on":""}"></i>`).join("")}</div>`:""}`;
+  b.style.display="flex";document.body.style.paddingBottom="88px"}
+function adsStart(list){ads=list;clearInterval(adT);adI=0;paintAd();if(list.length>1)adT=setInterval(()=>{adI++;paintAd()},6000)}
+document.addEventListener("click",e=>{if(e.target.id==="adx"){adHide=true;paintAd()}});
+onSnapshot(collection(db,"anuncios"),s=>{adsStart(s.docs.map(d=>({...d.data(),id:d.id})).filter(a=>String(a.img).startsWith("data:image/")).sort((x,y)=>(x.t||0)-(y.t||0)));},()=>{});
+
+let rows=[],pagos=[],priv=[],hist=[],refs={},isAdmin=false,tab="panel",filtro="todos",q="",payFor=null,draftIns=null,edId=null,histId=null,msg="",unsubs=[],unH=()=>{};
 
 const pagado=r=>Number(r.pagado||0);
 const sem=r=>pagado(r)>=PRECIO?"G":pagado(r)>0?"Y":"R";
@@ -148,12 +165,13 @@ function vInsc(){
   <button class="btn" data-a="save">Inscribirme</button></form>`;
 }
 function vPago(){
-  const r=rows.find(x=>x.id===payFor);if(!r)return"";
-  return `<form class="card" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>
+  const dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{nombres:dr.pub.nombres,apellidos:dr.pub.apellidos,pagado:0}:rows.find(x=>x.id===payFor);if(!r)return"";
+  const intro=dr?`<p class="box warn" style="font-weight:600">Paso 2 de 2 · Tu inscripción <b>solo queda registrada</b> cuando envíes el abono inicial de <b>${COP(MIN)} o más</b> y la página lea el valor en el comprobante. Sin pago no hay inscripción.</p>`:"";
+  return `<form class="card" onsubmit="return false"><h2>Pago · ${esc(r.nombres)} ${esc(r.apellidos)}</h2>${intro}
   <p class="note">Paga por Nequi al <b>${NEQUI}</b> a nombre de <b>${TITULAR}</b>. Puedes pagar completo o abonar, pero el <b>abono inicial mínimo es de ${COP(MIN)}</b>. En la foto se debe ver el valor y el nombre de quien paga; el organizador lo verifica. Pendiente: ${COP(PRECIO-pagado(r))}. Fecha límite: 2 de marzo de 2027.</p>
   <label>Nombre de quien hace el pago*</label><input id="pt" maxlength="80">
   <label>Foto del comprobante*</label><input id="pf" type="file" accept="image/*">
-  <button class="btn" data-a="sendpay">Enviar comprobante</button> <button class="btn o" data-a="cancel">Pagar o abonar después</button><p id="pmsg" class="note"></p></form>`;
+  <button class="btn" data-a="sendpay">Enviar comprobante</button> ${dr?'<button class="btn o" data-a="cancel">Cancelar inscripción</button>':'<button class="btn o" data-a="cancel">Pagar o abonar después</button>'}<p id="pmsg" class="note"></p></form>`;
 }
 function vEdit(){
   const p=priv.find(x=>x.id===edId);if(!p)return'<div class="card"><p class="note">Cargando ficha…</p></div>';
@@ -179,8 +197,8 @@ function vHist(){const r=rows.find(x=>x.id===histId)||{};
   <button class="btn o" data-a="closeh">Cerrar</button></div>`;
 }
 function vAdmin(){
-  return `<div class="card"><h2>Pagos por revisar</h2>${pagos.length?pagos.map(p=>{const r=rows.find(x=>x.id===p.inscId)||{};
-  return `<div style="border-top:1px solid var(--br);padding-top:8px"><b>${esc(r.nombres||"(inscripción eliminada)")} ${esc(r.apellidos)}</b> · Lleva ${COP(pagado(r))}${pagoRow(p,p.inscId)}</div>`}).join(""):'<p class="note">No hay pagos pendientes.</p>'}</div>`;
+  return `<div class="card"><h2>Pagos por revisar</h2>${pagos.length?pagos.map(p=>{const r0=rows.find(x=>x.id===p.inscId),nu=!r0,r=r0||priv.find(x=>x.id===p.inscId)||{};
+  return `<div style="border-top:1px solid var(--br);padding-top:8px"><b>${esc(r.nombres||"(inscripción eliminada)")} ${esc(r.apellidos)}</b> · ${nu?'<b style="color:var(--r)">🆕 Solicitud de inscripción: NO aparece en el panel hasta que confirmes el pago</b>':"Lleva "+COP(pagado(r))}${pagoRow(p,p.inscId)}</div>`}).join(""):'<p class="note">No hay pagos pendientes.</p>'}</div>`;
 }
 function vDatos(){
   const l=[...priv].sort((a,b)=>(a.apellidos||"").localeCompare(b.apellidos||"")),TL=["XS","S","M","L","XL","XXL"];
@@ -200,7 +218,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-t]");if(t){tab=t.dataset.t;msg="";edId=null;render();return}
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   if(a==="pay"){tab="panel";payFor=id;render();window.scrollTo(0,0)}
-  else if(a==="cancel"){payFor=null;render()}
+  else if(a==="cancel"){if(draftIns&&draftIns.id===payFor){draftIns=null;tab="insc"}payFor=null;render()}
   else if(a==="save")save();
   else if(a==="sendpay")sendPay();
   else if(a==="ok"||a==="no")review(id,b.dataset.r,a==="ok");
@@ -228,21 +246,34 @@ async function save(){
   d.doc=String(d.doc).toUpperCase().replace(/[^0-9A-Z]/g,"");
   const id=await sha(d.doc),creado=new Date().toISOString(),categoria=catDe(d.nac);
   const pub={nombres:d.nombres.trim(),apellidos:d.apellidos.trim(),ciudad:d.ciudad.trim(),categoria,pagado:0,creado};
+  const e2=$("#imsg");
   try{
-    const b=writeBatch(db);b.set(doc(db,"publico",id),pub);b.set(doc(db,"privado",id),{...d,categoria,creado});await b.commit();
-    msg="";tab="panel";payFor=id;render();window.scrollTo(0,0);
-  }catch(err){const m=(err&&err.code==="permission-denied")?"Ese número de documento ya está inscrito. Si necesitas corregir tus datos, escribe al WhatsApp 315 551 0341.":"No se pudo guardar. Revisa tu conexión e intenta de nuevo.";const e2=$("#imsg");if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}}
+    if((await getDoc(doc(db,"publico",id))).exists()){const m="Ese número de documento ya está inscrito. Si necesitas corregir tus datos, escribe al WhatsApp 315 551 0341.";if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}return}
+    draftIns={id,d,pub,creado,categoria};msg="";tab="panel";payFor=id;render();window.scrollTo(0,0);
+  }catch(err){const m="No se pudo continuar. Revisa tu conexión e intenta de nuevo.";if(e2){e2.textContent=m;e2.scrollIntoView({block:"center"})}}
 }
 async function sendPay(){
-  const t=$("#pt").value.trim(),file=$("#pf").files[0],out=$("#pmsg"),r=rows.find(x=>x.id===payFor);
+  const t=$("#pt").value.trim(),file=$("#pf").files[0],out=$("#pmsg"),dr=draftIns&&draftIns.id===payFor?draftIns:null,r=dr?{pagado:0}:rows.find(x=>x.id===payFor);
   if(!t||!file){out.textContent="Completa el nombre y la foto del comprobante.";return}
   out.textContent="Leyendo y enviando el comprobante… puede tardar unos segundos.";
   try{
     let img=await comprimir(file);if(img.length>700000)img=await comprimir(file,.45);
-    const lec=await leer(img),leido=lec.valor,ref=lec.ref,exige=pagado(r||{})<MIN;
+    const lec=await leer(img),leido=lec.valor,ref=lec.ref,exige=dr?true:pagado(r||{})<MIN;
+    if(dr&&leido!==null&&leido<MIN){out.textContent="";alert("El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago. Tu inscripción se completa cuando envíes un abono de "+COP(MIN)+" o más.");return}
     const pref=doc(collection(db,"pagos"));let dup=false;
     if(ref){try{await setDoc(doc(db,"refs",ref),{pid:pref.id,insc:payFor,t:Date.now()})}catch(e){dup=!!e&&e.code==="permission-denied"}}
-    await setDoc(pref,{inscId:payFor,titular:t,imagen:img,estado:"pendiente",monto:null,leido,ref:ref||null,fecha:new Date().toISOString()});
+    const pago={inscId:payFor,titular:t,imagen:img,estado:"pendiente",monto:null,leido,ref:ref||null,fecha:new Date().toISOString()};
+    if(dr){
+      const ok=leido!==null&&leido>=MIN&&!dup,b=writeBatch(db);
+      if(ok)b.set(doc(db,"publico",dr.id),dr.pub);
+      b.set(doc(db,"privado",dr.id),{...dr.d,categoria:dr.categoria,creado:dr.creado});b.set(pref,pago);
+      try{await b.commit()}catch(err){if(err&&err.code==="permission-denied"){out.textContent="Ya hay una inscripción o una solicitud en revisión con ese documento. Escribe al WhatsApp 315 551 0341.";return}throw err}
+      draftIns=null;payFor=null;msg="";tab="panel";render();window.scrollTo(0,0);
+      alert(ok?"¡Listo! Quedaste inscrito: el valor leído ("+COP(leido)+") cumple el abono mínimo. El organizador confirmará tu pago y tu semáforo se actualizará."
+        :"Recibimos tu comprobante, pero no pudimos validarlo automáticamente"+(dup?" (ya figura en el sistema)":" (no se pudo leer el valor)")+". Tu inscripción quedará registrada cuando el organizador lo verifique.");
+      return;
+    }
+    await setDoc(pref,pago);
     payFor=null;msg="";render();
     if(dup)alert("Este comprobante ya figura en el sistema. El organizador lo revisará.");else alert(leido===null?"Recibimos tu comprobante. No pudimos leer el valor automáticamente, así que el organizador lo revisará. Recuerda que el abono inicial mínimo es de "+COP(MIN)+"."
       :(exige&&leido<MIN)?"El pago se evaluará ya que no cumples con el mínimo requerido. Por ahora no se tendrá registro de tu pago."
@@ -253,7 +284,9 @@ async function review(pid,rid,ok){
   try{
     const b=writeBatch(db);
     if(ok){const inp=document.getElementById("m"+pid),v=+(inp&&inp.value);if(!(v>0)){inp&&inp.focus();return}
-      b.update(doc(db,"pagos",pid),{estado:"confirmado",monto:v});b.update(doc(db,"publico",rid),{pagado:increment(v)})}
+      b.update(doc(db,"pagos",pid),{estado:"confirmado",monto:v});
+      if(rows.some(x=>x.id===rid))b.update(doc(db,"publico",rid),{pagado:increment(v)});
+      else{const q=priv.find(x=>x.id===rid);if(!q){alert("No se encontró la inscripción de este pago.");return}b.set(doc(db,"publico",rid),{nombres:String(q.nombres||"").trim(),apellidos:String(q.apellidos||"").trim(),ciudad:String(q.ciudad||"").trim(),categoria:q.categoria||catDe(q.nac),pagado:v,creado:q.creado||new Date().toISOString()})}}
     else b.update(doc(db,"pagos",pid),{estado:"rechazado"});
     await b.commit();
   }catch(err){alert("No se pudo guardar el cambio.")}
